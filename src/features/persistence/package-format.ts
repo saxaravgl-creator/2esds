@@ -208,6 +208,7 @@ export function isLibraryPreferences(value: unknown): value is LibraryPreference
 		if (!isObject(view)) return false;
 		return (
 			["large", "medium", "compact", "list"].includes(String(view.density)) &&
+			(view.layout === undefined || view.layout === "grid" || view.layout === "list") &&
 			isLibraryItemSort(view.itemSort) &&
 			["manual", "name-asc", "name-desc", "item-count", "updated-desc"].includes(
 				String(view.categorySort),
