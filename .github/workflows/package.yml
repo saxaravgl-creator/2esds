@@ -54,6 +54,7 @@ jobs:
                   TARGET_BRANCH: ${{ github.event.pull_request.head.ref }}
               run: |
                   set -eu
+                  # Keep the root build, installable bundle and stylesheet synchronized from source.
                   cp main.js dist/2esds/main.js
                   cp styles.css dist/2esds/styles.css
                   package_version="$(node -p "JSON.parse(require('fs').readFileSync('manifest.json','utf8')).version")"
