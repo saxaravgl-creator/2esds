@@ -245,6 +245,7 @@ export class MemoryLibraryRepository implements LibraryRepository {
 		const next = { ...this.preferences[kind], ...patch };
 		if (
 			!["large", "medium", "compact", "list"].includes(next.density) ||
+			(next.layout !== undefined && !["grid", "list"].includes(next.layout)) ||
 			!isLibraryItemSort(next.itemSort) ||
 			!["manual", "name-asc", "name-desc", "item-count", "updated-desc"].includes(
 				next.categorySort,
