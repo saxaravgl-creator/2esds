@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	createUiRuntime,
 	findByAttr,
+	findAll,
 	findById,
 	buttonByLabel,
 	itemCards,
@@ -336,4 +337,78 @@ describe("AUD-007 view renderer behavior (Task 29 Batch 1)", () => {
 		expect(searchInput.focused).toBe(true);
 		expect(ui.doc.activeElement).toBe(searchInput);
 	});
+	it("renders a real Grid/List container even when the catalog contains one item", async () => {
+		const seed: CatalogItem[] = [
+			{
+				ref: { libraryKind: "palette", id: "pal-grid-one" },
+				name: "Single palette",
+				categoryId: "default",
+				updatedAt: 1,
+				favorite: false,
+				lastOpenedAt: null,
+				createdAt: 1,
+				lastUsedAt: null,
+			},
+		];
+		const ui = createUiRuntime({ seed });
+		ui.nav.navigate("palette-library", { libraryKind: "palette" });
+		ui.renderer.render(ui.root as unknown as HTMLElement);
+
+		let catalog = findByAttr(ui.root, "data-esds-catalog-items", "palette");
+		expect(catalog).not.toBeNull();
+		expect(catalog!.getAttribute("data-layout")).toBe("grid");
+		expect(itemCards(ui.root)).toHaveLength(1);
+
+		buttonByLabel(ui.root, "Список")!.dispatch("click");
+		await flush();
+		catalog = findByAttr(ui.root, "data-esds-catalog-items", "palette");
+		expect(catalog!.getAttribute("data-layout")).toBe("list");
+		expect(itemCards(ui.root)).toHaveLength(1);
+
+		buttonByLabel(ui.root, "Сетка")!.dispatch("click");
+		await flush();
+		catalog = findByAttr(ui.root, "data-esds-catalog-items", "palette");
+		expect(catalog!.getAttribute("data-layout")).toBe("grid");
+
+		buttonByLabel(ui.root, "Компактные")!.dispatch("click");
+		await flush();
+		catalog = findByAttr(ui.root, "data-esds-catalog-items", "palette");
+		expect(catalog!.getAttribute("data-layout")).toBe("grid");
+		expect(catalog!.getAttribute("data-density")).toBe("compact");
+	});
+
+	it("renders four Callout families and semantic heading roles in the large preview", async () => {
+		const ui = createUiRuntime();
+		const created = ui.library.createPalette({
+			name: "Four Callout palette",
+			payload: metadataPalettePayload(),
+		});
+		expect(created.ok).toBe(true);
+		if (!created.ok || !created.value) return;
+		expect((await ui.session.afterMutation()).ok).toBe(true);
+
+		ui.nav.navigate("details-preview", {
+			libraryKind: "palette",
+			focusedItemId: created.value.id,
+		});
+		ui.renderer.render(ui.root as unknown as HTMLElement);
+
+		const callouts = findAll(
+			ui.root,
+			(element) => element.getAttribute("data-esds-preview-part") === "callout",
+		);
+		expect(callouts).toHaveLength(4);
+		expect(callouts.map((item) => item.getAttribute("data-callout"))).toEqual([
+			"note",
+			"tip",
+			"important",
+			"warning",
+		]);
+		const headings = findAll(
+			ui.root,
+			(element) => element.getAttribute("data-esds-preview-heading") !== null,
+		);
+		expect(headings.map((item) => item.className)).toEqual(["st-le", "st-fo", "st-lt"]);
+	});
+
 });
