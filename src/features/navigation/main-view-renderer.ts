@@ -397,20 +397,6 @@ export class MainViewRenderer {
 		this.prefsHydratedKind = kind;
 	}
 
-	private syncViewPreferences(kind: "palette" | "background"): void {
-		const library = this.services.library;
-		if (!library?.setPreferences) return;
-		const state = this.services.navigation.getState();
-		const density =
-			state.density === "comfortable"
-				? "medium"
-				: state.density === "large"
-					? "large"
-					: "compact";
-		// Layout, density and sort are separate persisted dimensions.
-		library.setPreferences(kind, { layout: state.layout, density, itemSort: state.sortKey });
-	}
-
 	private renderChrome(parent: HTMLElement, state: NavigationState): void {
 		const doc = this.doc;
 		const bar = div(doc, "esds-ui-field");
@@ -938,9 +924,11 @@ export class MainViewRenderer {
 				{ value: "lastUsedAtOld", label: RU.sortUsedOld },
 			],
 			onValueChange: (value) => {
-				this.services.navigation.setSortKey(value as import("./types").CatalogSortKey);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "itemSort",
+					value,
+				});
 			},
 		});
 		viewBar.appendChild(sortSelect.root);
@@ -953,9 +941,11 @@ export class MainViewRenderer {
 			b.className = "esds-category-chip" + (state.layout === layout ? " is-active" : "");
 			b.textContent = label;
 			b.addEventListener("click", () => {
-				this.services.navigation.setLayout(layout);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "layout",
+					value: layout,
+				});
 			});
 			viewBar.appendChild(b);
 		}
@@ -969,9 +959,11 @@ export class MainViewRenderer {
 			b.className = "esds-category-chip" + (state.density === density ? " is-active" : "");
 			b.textContent = label;
 			b.addEventListener("click", () => {
-				this.services.navigation.setDensity(density);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "density",
+					value: density === "comfortable" ? "medium" : density,
+				});
 			});
 			viewBar.appendChild(b);
 		}
@@ -1341,6 +1333,14 @@ export class MainViewRenderer {
 			feedback.tone === "warning"
 				? { ...feedback, message: this.feedbackCoalescer.record(feedback.tone, feedback.message).message }
 				: feedback;
+		if (id === "action.settings.preference.set" && feedback.tone === "success") {
+			const kind = input?.libraryKind;
+			if (kind === "palette" || kind === "background") {
+				// Reload the saved preference through the same repository read path used on view entry.
+				this.prefsHydratedKind = null;
+				this.hydrateViewPreferences(kind);
+			}
+		}
 		if (id === "action.object.update-metadata" && feedback.tone === "success") {
 			this.metadataEditorOpen = false;
 			this.metadataEditorTargetId = null;

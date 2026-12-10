@@ -932,7 +932,7 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		expect(ui.nav.getState().destination).toBe("recents");
 	});
 
-	it("list layout preference maps to storage density list and rehydrates", () => {
+	it("persists independent Grid/List and density preferences through the UI action boundary", async () => {
 		const ui = createUiRuntime();
 		ui.library.createPalette({ name: "LayoutP" });
 		ui.session.syncCatalogFromLibrary();
@@ -942,12 +942,29 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		const listBtn = buttonByLabel(ui.root, RU.layoutList);
 		expect(listBtn).not.toBeNull();
 		listBtn!.dispatch("click");
+		await flush();
 		expect(ui.nav.getState().layout).toBe("list");
 		expect(ui.library.getPreferences("palette").layout).toBe("list");
 		expect(ui.library.getPreferences("palette").density).toBe("medium");
 
+		const fresh = new MemoryLibraryRepository();
+		const readback = await loadLibraryFromPluginData(
+			{ loadData: async () => ui.stored.data, saveData: async () => {} },
+			fresh,
+		);
+		expect(readback.ok).toBe(true);
+		expect(fresh.getPreferences("palette").layout).toBe("list");
+		expect(fresh.getPreferences("palette").density).toBe("medium");
+
+		const compactBtn = buttonByLabel(ui.root, RU.densityCompact);
+		expect(compactBtn).not.toBeNull();
+		compactBtn!.dispatch("click");
+		await flush();
+		expect(ui.library.getPreferences("palette").layout).toBe("list");
+		expect(ui.library.getPreferences("palette").density).toBe("compact");
+
 		ui.nav.setLayout("grid");
-		ui.nav.setDensity("compact");
+		ui.nav.setDensity("large");
 		const rehydrated = new MainViewRenderer(ui.doc as unknown as Document, ui.owner, {
 			navigation: ui.nav,
 			catalogs: ui.catalogs,
@@ -964,7 +981,7 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		});
 		rehydrated.render(ui.root as unknown as HTMLElement);
 		expect(ui.nav.getState().layout).toBe("list");
-		expect(ui.nav.getState().density).toBe("comfortable");
+		expect(ui.nav.getState().density).toBe("compact");
 	});
 
 	it("object.favorite.add and remove toggle focused item through catalog and library", async () => {
