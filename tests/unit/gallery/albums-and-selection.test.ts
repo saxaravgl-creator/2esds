@@ -2077,7 +2077,8 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		await ui.session.afterMutation();
 		const refreshed = await ui.dispatcher.dispatch("action.library.refresh", stage7Context);
 		expect(refreshed.tone).toBe("success");
-		expect(ui.library.getPreferences("palette").density).toBe("list");
+		expect(ui.library.getPreferences("palette").layout).toBe("list");
+		expect(ui.library.getPreferences("palette").density).toBe("medium");
 	});
 
 	it("deep: backup.create → restore.inspect → restore.commit replace is idempotent", async () => {
@@ -2235,7 +2236,8 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		await ui.session.afterMutation();
 		const refresh = await ui.dispatcher.dispatch("action.library.refresh", stage7Context);
 		expect(refresh.tone).toBe("success");
-		expect(ui.library.getPreferences("palette").density).toBe("list");
+		expect(ui.library.getPreferences("palette").layout).toBe("list");
+		expect(ui.library.getPreferences("palette").density).toBe("medium");
 	});
 
 	it("deep: operation.undo after rename rolls back name", async () => {
