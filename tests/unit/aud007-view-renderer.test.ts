@@ -411,4 +411,25 @@ describe("AUD-007 view renderer behavior (Task 29 Batch 1)", () => {
 		expect(headings.map((item) => item.className)).toEqual(["st-le", "st-fo", "st-lt"]);
 	});
 
+	it("persists layout and density as independent preferences", async () => {
+		const ui = createUiRuntime();
+		ui.nav.navigate("palette-library", { libraryKind: "palette" });
+		ui.renderer.render(ui.root as unknown as HTMLElement);
+
+		buttonByLabel(ui.root, "Список")!.dispatch("click");
+		await flush();
+		buttonByLabel(ui.root, "Компактные")!.dispatch("click");
+		await flush();
+
+		const stored = ui.library.getPreferences("palette");
+		expect(stored.layout).toBe("list");
+		expect(stored.density).toBe("compact");
+
+		const reopened = createUiRuntime({ library: ui.library });
+		reopened.nav.navigate("palette-library", { libraryKind: "palette" });
+		reopened.renderer.render(reopened.root as unknown as HTMLElement);
+		expect(reopened.nav.getState().layout).toBe("list");
+		expect(reopened.nav.getState().density).toBe("compact");
+	});
+
 });
