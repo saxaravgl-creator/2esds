@@ -2077,8 +2077,8 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		await ui.session.afterMutation();
 		const refreshed = await ui.dispatcher.dispatch("action.library.refresh", stage7Context);
 		expect(refreshed.tone).toBe("success");
-		expect(ui.library.getPreferences("palette").layout).toBe("list");
-		expect(ui.library.getPreferences("palette").density).toBe("medium");
+		expect(ui.library.getPreferences("palette").layout).toBe("grid");
+		expect(ui.library.getPreferences("palette").density).toBe("compact");
 	});
 
 	it("deep: backup.create → restore.inspect → restore.commit replace is idempotent", async () => {
