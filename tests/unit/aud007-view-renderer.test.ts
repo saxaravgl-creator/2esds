@@ -431,5 +431,4 @@ describe("AUD-007 view renderer behavior (Task 29 Batch 1)", () => {
 		expect(reopened.nav.getState().layout).toBe("list");
 		expect(reopened.nav.getState().density).toBe("compact");
 	});
-
 });

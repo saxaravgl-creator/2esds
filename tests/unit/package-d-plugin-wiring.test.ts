@@ -34,5 +34,4 @@ describe("package D plugin wiring", () => {
 		expect(source).toContain("2ESDS could not open its library view");
 		expect(source).toContain('id: "esds-open-main"');
 	});
-
 });

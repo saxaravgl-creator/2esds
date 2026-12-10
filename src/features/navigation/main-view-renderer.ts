@@ -1804,10 +1804,30 @@ export class MainViewRenderer {
 		table.append(thead, tbody);
 
 		const callouts = [
-			{ type: "note", role: "st-no", title: "Note", text: "Нейтральная заметка на цветах палитры." },
-			{ type: "tip", role: "st-su", title: "Tip", text: "Полезная подсказка и дополнительный контекст." },
-			{ type: "important", role: "st-im", title: "Important", text: "Важная информация, требующая внимания." },
-			{ type: "warning", role: "st-wa", title: "Warning", text: "Предупреждение о возможной проблеме." },
+			{
+				type: "note",
+				role: "st-no",
+				title: "Note",
+				text: "Нейтральная заметка на цветах палитры.",
+			},
+			{
+				type: "tip",
+				role: "st-su",
+				title: "Tip",
+				text: "Полезная подсказка и дополнительный контекст.",
+			},
+			{
+				type: "important",
+				role: "st-im",
+				title: "Important",
+				text: "Важная информация, требующая внимания.",
+			},
+			{
+				type: "warning",
+				role: "st-wa",
+				title: "Warning",
+				text: "Предупреждение о возможной проблеме.",
+			},
 		].map((item) => {
 			const callout = doc.createElement("div");
 			callout.className = `callout ${item.role}`;

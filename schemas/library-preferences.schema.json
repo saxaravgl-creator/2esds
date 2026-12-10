@@ -4,10 +4,7 @@
 	"title": "2ESDS Library Preferences",
 	"description": "Structural contract for LibraryPreferences (palette/background view preferences). Sort value set matches LibraryItemSort including legacy migration keys.",
 	"type": "object",
-	"required": [
-		"palette",
-		"background"
-	],
+	"required": ["palette", "background"],
 	"additionalProperties": false,
 	"properties": {
 		"palette": {
@@ -18,32 +15,19 @@
 		},
 		"layout": {
 			"type": "string",
-			"enum": [
-				"grid",
-				"list"
-			],
+			"enum": ["grid", "list"],
 			"description": "Optional independent catalog layout preference; absent values migrate using the legacy density field."
 		}
 	},
 	"$defs": {
 		"LibraryViewPreferences": {
 			"type": "object",
-			"required": [
-				"density",
-				"itemSort",
-				"categorySort",
-				"searchScope"
-			],
+			"required": ["density", "itemSort", "categorySort", "searchScope"],
 			"additionalProperties": false,
 			"properties": {
 				"density": {
 					"type": "string",
-					"enum": [
-						"large",
-						"medium",
-						"compact",
-						"list"
-					]
+					"enum": ["large", "medium", "compact", "list"]
 				},
 				"itemSort": {
 					"type": "string",
@@ -66,20 +50,11 @@
 				},
 				"categorySort": {
 					"type": "string",
-					"enum": [
-						"manual",
-						"name-asc",
-						"name-desc",
-						"item-count",
-						"updated-desc"
-					]
+					"enum": ["manual", "name-asc", "name-desc", "item-count", "updated-desc"]
 				},
 				"searchScope": {
 					"type": "string",
-					"enum": [
-						"category",
-						"library"
-					]
+					"enum": ["category", "library"]
 				}
 			}
 		}

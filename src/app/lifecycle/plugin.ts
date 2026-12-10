@@ -641,7 +641,7 @@ export class ESDSPlugin extends Plugin {
 		try {
 			const { workspace } = this.app;
 			const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
-			const leaf = existing[0] ?? (workspace.getRightLeaf(false) ?? workspace.getLeaf(true));
+			const leaf = existing[0] ?? workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
 			await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
 			await workspace.revealLeaf(leaf);
 			workspace.setActiveLeaf(leaf, { focus: true });
