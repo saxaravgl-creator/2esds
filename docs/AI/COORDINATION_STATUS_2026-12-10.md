@@ -76,3 +76,10 @@ A companion pointer is also present at [docs/AI/MASTER_HANDOFF_2ESDS_PROJECT_STA
 - Full atomic Stage 1–7 matrix remains NOT COMPLETE; F06 and full F07 remain PARTIAL; Android/Desktop physical host runtime remains NOT VERIFIED / OWNER-WAIVED / NON-BLOCKING.
 
 The Vloge master and inventory are themselves in a draft PR. Preserve the PR for review; do not merge either documentation PR or any future implementation PR automatically.
+
+
+## Mistral branch-base correction — 2026-12-10
+
+The Start-here guide and `AGENTS.md` were corrected after reconciling the task's live baseline with the fork. Mistral must branch from the active product continuation branch `feature/android-gallery-ux` (snapshot SHA `179475398da4fa8141d4f8ce69e860f9bc78f1d5`), not from the fork default branch. The implementation PR should target `delivery/android-installable` (snapshot SHA `ea672539fa6c3fe5b19bf9bac6d89c7493fc35ca`), matching product PR #28's integration base. Re-fetch both refs and PR #28 immediately before branching; if they move, follow the live PR base/head and record exact SHAs.
+
+Latest coordination branch readback after these corrections: `64618b3c6643e1c5dbd9b04536e4331200714e45`. Owner-fork PR #1 remains OPEN / DRAFT / NOT MERGED, with 10 commits and 4 changed files at the latest readback. The canonical Vloge master received a corresponding append-only correction/addendum. No product implementation or merge was performed.
