@@ -1670,7 +1670,8 @@ export class MemoryLibraryRepository implements LibraryRepository {
 			const validView = (view: unknown) => {
 				if (!view || typeof view !== "object") return false;
 				const item = view as Record<string, unknown>;
-				const validLayout = item.layout === undefined || item.layout === "grid" || item.layout === "list";
+				const validLayout =
+					item.layout === undefined || item.layout === "grid" || item.layout === "list";
 				return (
 					validLayout &&
 					["large", "medium", "compact", "list"].includes(String(item.density)) &&

@@ -194,8 +194,12 @@ describe("MemoryLibraryRepository", () => {
 
 	it("persists separate Palette and Background preferences and activity events in snapshots", () => {
 		const repo = new MemoryLibraryRepository();
-		expect(repo.setPreferences("palette", { layout: "list", density: "compact" }).ok).toBe(true);
-		expect(repo.setPreferences("background", { layout: "grid", density: "large" }).ok).toBe(true);
+		expect(repo.setPreferences("palette", { layout: "list", density: "compact" }).ok).toBe(
+			true,
+		);
+		expect(repo.setPreferences("background", { layout: "grid", density: "large" }).ok).toBe(
+			true,
+		);
 		const palette = repo.createPalette({ name: "Tracked" });
 		expect(palette.ok).toBe(true);
 		expect(
