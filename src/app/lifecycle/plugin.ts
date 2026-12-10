@@ -638,16 +638,16 @@ export class ESDSPlugin extends Plugin {
 	}
 
 	private async activateMainView(): Promise<void> {
-		const { workspace } = this.app;
-		const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
-		const first = existing[0];
-		if (first) {
-			await first.setViewState({ type: ESDS_VIEW_TYPE, active: true });
-			workspace.setActiveLeaf(first, { focus: true });
-			return;
+		try {
+			const { workspace } = this.app;
+			const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
+			const leaf = existing[0] ?? (workspace.getRightLeaf(false) ?? workspace.getLeaf(true));
+			await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
+			workspace.revealLeaf(leaf);
+			workspace.setActiveLeaf(leaf, { focus: true });
+		} catch (error) {
+			const detail = error instanceof Error ? error.message : String(error);
+			new Notice(`2ESDS could not open its library view: ${detail}`);
 		}
-		const leaf: WorkspaceLeaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
-		await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
-		workspace.setActiveLeaf(leaf, { focus: true });
 	}
 }
