@@ -185,7 +185,7 @@ export class MainViewRenderer {
 		const gallery = div(doc, "esds-gallery-shell");
 		root.setAttribute("data-esds-density", state.density);
 		root.appendChild(gallery);
-		const shell = div(doc, "esds-ui-responsive-grid esds-gallery-content");
+		const shell = div(doc, "esds-gallery-content");
 		gallery.appendChild(shell);
 		if (this.feedback) {
 			const feedbackProps = {
@@ -280,8 +280,8 @@ export class MainViewRenderer {
 	/** Samsung Gallery-style bottom navigation (5 tabs). Fixed, non-scrolling. */
 	private renderBottomNav(state: NavigationState): HTMLElement {
 		const doc = this.doc;
-		const nav = div(doc, "esds-bottom-nav");
-		nav.setAttribute("role", "tablist");
+		const nav = doc.createElement("nav");
+		nav.className = "esds-bottom-nav";
 		nav.setAttribute("aria-label", "Основная навигация");
 		const tabs: {
 			id: string;
@@ -344,8 +344,7 @@ export class MainViewRenderer {
 			const btn = doc.createElement("button");
 			btn.type = "button";
 			btn.className = "esds-bottom-nav-item" + (tab.active ? " is-active" : "");
-			btn.setAttribute("role", "tab");
-			btn.setAttribute("aria-selected", tab.active ? "true" : "false");
+			if (tab.active) btn.setAttribute("aria-current", "page");
 			btn.setAttribute("data-esds-nav-tab", tab.id);
 			btn.textContent = tab.label;
 			btn.addEventListener("click", () => tab.onActivate());
@@ -1059,6 +1058,11 @@ export class MainViewRenderer {
 				tone: "neutral",
 			}),
 		);
+		const catalogItems = div(doc, "esds-catalog-items");
+		catalogItems.setAttribute("data-layout", state.layout);
+		catalogItems.setAttribute("data-density", state.density);
+		catalogItems.setAttribute("data-esds-catalog-items", kind);
+		parent.appendChild(catalogItems);
 		let lastGroup: string | null = null;
 		for (const item of page.items) {
 			// Group headers by category when browsing the whole library
@@ -1068,7 +1072,7 @@ export class MainViewRenderer {
 				header.className = "esds-group-header";
 				header.setAttribute("data-esds-group", item.categoryId);
 				header.textContent = item.categoryId || "Без категории";
-				parent.appendChild(header);
+				catalogItems.appendChild(header);
 			}
 			const selectedMark = this.services.selection.isSelected(item.ref) ? "\u2713 " : "";
 			const meta = state.showMetadata
@@ -1119,7 +1123,7 @@ export class MainViewRenderer {
 					focusedItemId: item.ref.id,
 				});
 			});
-			parent.appendChild(card);
+			catalogItems.appendChild(card);
 		}
 	}
 
@@ -1794,17 +1798,26 @@ export class MainViewRenderer {
 		}
 		table.append(thead, tbody);
 
-		const callout = doc.createElement("div");
-		callout.className = "callout";
-		callout.setAttribute("data-callout", "note");
-		callout.setAttribute("data-esds-preview-part", "callout");
-		const calloutTitle = doc.createElement("div");
-		calloutTitle.className = "callout-title";
-		calloutTitle.textContent = "Note";
-		const calloutContent = doc.createElement("div");
-		calloutContent.className = "callout-content";
-		calloutContent.textContent = "Стандартный Callout на цветах палитры.";
-		callout.append(calloutTitle, calloutContent);
+		const callouts = [
+			{ type: "note", role: "st-no", title: "Note", text: "Нейтральная заметка на цветах палитры." },
+			{ type: "tip", role: "st-su", title: "Tip", text: "Полезная подсказка и дополнительный контекст." },
+			{ type: "important", role: "st-im", title: "Important", text: "Важная информация, требующая внимания." },
+			{ type: "warning", role: "st-wa", title: "Warning", text: "Предупреждение о возможной проблеме." },
+		].map((item) => {
+			const callout = doc.createElement("div");
+			callout.className = `callout ${item.role}`;
+			callout.setAttribute("data-callout", item.type);
+			callout.setAttribute("data-esds-preview-part", "callout");
+			callout.setAttribute("data-esds-callout-role", item.role);
+			const title = doc.createElement("div");
+			title.className = "callout-title";
+			title.textContent = item.title;
+			const content = doc.createElement("div");
+			content.className = "callout-content";
+			content.textContent = item.text;
+			callout.append(title, content);
+			return callout;
+		});
 
 		const roleStrip = div(doc, "esds-design-preview-roles");
 		roleStrip.setAttribute("data-esds-role-count", String(PREVIEW_ROLE_IDS.length));
@@ -1817,7 +1830,7 @@ export class MainViewRenderer {
 			roleStrip.appendChild(cell);
 		}
 
-		sample.append(headings, body, inlineParagraph, pre, table, callout, roleStrip);
+		sample.append(headings, body, inlineParagraph, pre, table, ...callouts, roleStrip);
 		return true;
 	}
 
