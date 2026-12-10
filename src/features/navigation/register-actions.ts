@@ -1567,6 +1567,10 @@ export function registerNavigationActions(
 		if (kind !== "palette" && kind !== "background") return warn("Choose Palette or Background preferences", "SETTINGS");
 		let patch: Partial<import("../persistence/types").LibraryViewPreferences>;
 		switch (key) {
+			case "layout":
+				if (value !== "grid" && value !== "list") return warn("Unsupported layout value", "SETTINGS");
+				patch = { layout: value };
+				break;
 			case "density":
 				if (value !== "large" && value !== "medium" && value !== "compact" && value !== "list") return warn("Unsupported density value", "SETTINGS");
 				patch = { density: value };
