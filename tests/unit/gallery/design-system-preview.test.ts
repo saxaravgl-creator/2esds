@@ -57,7 +57,7 @@ describe("P1-D palette design-system preview", () => {
 		const preview = largePreview(ui);
 		const sample = preview.children[0]!;
 		expect(sample.getAttribute("data-esds-preview-mode")).toBe("design-system");
-		const parts = ["body", "inline-code", "block-code", "table", "callout"];
+		const parts = ["body", "inline-code", "block-code", "table"];
 		for (const part of parts) {
 			expect(
 				findAll(sample, (el) => el.getAttribute("data-esds-preview-part") === part),
@@ -83,12 +83,20 @@ describe("P1-D palette design-system preview", () => {
 		expect(findAll(table, (el) => el.tagName === "TH")).toHaveLength(2);
 		expect(findAll(table, (el) => el.tagName === "TD")).toHaveLength(4);
 
-		const callout = findAll(
+		const callouts = findAll(
 			sample,
 			(el) => el.getAttribute("data-esds-preview-part") === "callout",
-		)[0]!;
-		expect(callout.getAttribute("data-callout")).toBe("note");
-		expect(findAll(callout, (el) => el.className.includes("callout-title"))).toHaveLength(1);
+		);
+		expect(callouts).toHaveLength(4);
+		expect(callouts.map((item) => item.getAttribute("data-callout"))).toEqual([
+			"note",
+			"tip",
+			"important",
+			"warning",
+		]);
+		for (const callout of callouts) {
+			expect(findAll(callout, (el) => el.className.includes("callout-title"))).toHaveLength(1);
+		}
 
 		const roleStrip = findAll(
 			sample,
