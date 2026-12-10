@@ -286,12 +286,14 @@ export class MainViewRenderer {
 		const tabs: {
 			id: string;
 			label: string;
+			iconKey: string;
 			active: boolean;
 			onActivate: () => void;
 		}[] = [
 			{
 				id: "palettes",
 				label: RU.navPalettes,
+				iconKey: "palette",
 				active:
 					state.destination === "palette-library" ||
 					(state.destination === "library-home" && state.libraryKind === "palette"),
@@ -302,6 +304,7 @@ export class MainViewRenderer {
 			{
 				id: "backgrounds",
 				label: RU.navBackgrounds,
+				iconKey: "image",
 				active:
 					state.destination === "background-library" ||
 					(state.destination === "library-home" && state.libraryKind === "background"),
@@ -312,6 +315,7 @@ export class MainViewRenderer {
 			{
 				id: "favorites",
 				label: RU.navFavorites,
+				iconKey: "star",
 				active: state.destination === "favorites",
 				onActivate: () => {
 					this.services.navigation.navigate("favorites", { retainReturn: true });
@@ -321,6 +325,7 @@ export class MainViewRenderer {
 			{
 				id: "recents",
 				label: RU.navRecents,
+				iconKey: "clock",
 				active: state.destination === "recents",
 				onActivate: () => {
 					this.services.navigation.navigate("recents", { retainReturn: true });
@@ -330,6 +335,7 @@ export class MainViewRenderer {
 			{
 				id: "menu",
 				label: RU.navMenu,
+				iconKey: "menu",
 				active:
 					state.destination === "settings-help" ||
 					state.destination === "activity-history" ||
@@ -346,7 +352,14 @@ export class MainViewRenderer {
 			btn.className = "esds-bottom-nav-item" + (tab.active ? " is-active" : "");
 			if (tab.active) btn.setAttribute("aria-current", "page");
 			btn.setAttribute("data-esds-nav-tab", tab.id);
-			btn.textContent = tab.label;
+			const icon = doc.createElement("span");
+			icon.className = "esds-bottom-nav-icon";
+			icon.setAttribute("aria-hidden", "true");
+			this.owner.renderIcon(icon, tab.iconKey);
+			const label = doc.createElement("span");
+			label.className = "esds-bottom-nav-label";
+			label.textContent = tab.label;
+			btn.append(icon, label);
 			btn.addEventListener("click", () => tab.onActivate());
 			nav.appendChild(btn);
 		}
