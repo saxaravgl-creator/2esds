@@ -6,8 +6,9 @@ describe("Gallery UX — bottom navigation and Russian i18n", () => {
 	it("renders bottom nav with five Russian tabs", () => {
 		const ui = createUiRuntime();
 		ui.renderer.render(ui.root as unknown as HTMLElement);
-		const nav = findByAttr(ui.root, "role", "tablist");
+		const nav = findByAttr(ui.root, "aria-label", "Основная навигация");
 		expect(nav).not.toBeNull();
+		expect(nav!.tagName).toBe("NAV");
 		for (const id of ["palettes", "backgrounds", "favorites", "recents", "menu"]) {
 			expect(findByAttr(ui.root, "data-esds-nav-tab", id)).not.toBeNull();
 		}
