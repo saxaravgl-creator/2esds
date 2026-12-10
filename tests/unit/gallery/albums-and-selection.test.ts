@@ -943,7 +943,8 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		expect(listBtn).not.toBeNull();
 		listBtn!.dispatch("click");
 		expect(ui.nav.getState().layout).toBe("list");
-		expect(ui.library.getPreferences("palette").density).toBe("list");
+		expect(ui.library.getPreferences("palette").layout).toBe("list");
+		expect(ui.library.getPreferences("palette").density).toBe("medium");
 
 		ui.nav.setLayout("grid");
 		ui.nav.setDensity("compact");
@@ -2071,7 +2072,8 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 			input: { libraryKind: "palette", key: "density", value: "list" },
 		});
 		expect(set.tone).toBe("success");
-		expect(ui.library.getPreferences("palette").density).toBe("list");
+		expect(ui.library.getPreferences("palette").layout).toBe("list");
+		expect(ui.library.getPreferences("palette").density).toBe("medium");
 		await ui.session.afterMutation();
 		const refreshed = await ui.dispatcher.dispatch("action.library.refresh", stage7Context);
 		expect(refreshed.tone).toBe("success");
