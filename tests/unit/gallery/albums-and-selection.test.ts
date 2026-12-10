@@ -2065,15 +2065,15 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		if (rec?.kind === "palette") expect(rec.tags).toContain("deep-bulk");
 	});
 
-	it("deep: settings.preference.set layout then library.refresh rehydrates prefs", async () => {
+	it("deep: settings.preference.set density then library.refresh rehydrates prefs", async () => {
 		const ui = createUiRuntime();
 		const set = await ui.dispatcher.dispatch("action.settings.preference.set", {
 			...stage7Context,
-			input: { libraryKind: "palette", key: "layout", value: "list" },
+			input: { libraryKind: "palette", key: "density", value: "compact" },
 		});
 		expect(set.tone).toBe("success");
-		expect(ui.library.getPreferences("palette").layout).toBe("list");
-		expect(ui.library.getPreferences("palette").density).toBe("medium");
+		expect(ui.library.getPreferences("palette").layout).toBe("grid");
+		expect(ui.library.getPreferences("palette").density).toBe("compact");
 		await ui.session.afterMutation();
 		const refreshed = await ui.dispatcher.dispatch("action.library.refresh", stage7Context);
 		expect(refreshed.tone).toBe("success");
