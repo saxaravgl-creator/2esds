@@ -10,6 +10,15 @@
 
 Your assignment is to execute the full Stage 1–7 UI interaction audit and recursive completion task. This is implementation work, not a request to only review, plan, or write recommendations.
 
+## Master context (read first)
+
+Before implementation, read the consolidated project snapshot and its complete source-document inventory:
+
+- Master handoff: https://github.com/saxaravgl-creator/Vloge/blob/coordination/2esds-master-handoff-2026-12-10/2ESDS/MASTER_HANDOFF/2ESDS_MASTER_HANDOFF_2026-12-10.md
+- Complete inventory of 236 source documents: https://github.com/saxaravgl-creator/Vloge/blob/coordination/2esds-master-handoff-2026-12-10/2ESDS/MASTER_HANDOFF/2ESDS_SOURCE_DOCUMENT_INVENTORY_2026-12-10.md
+
+The master handoff is a navigation and resume aid. It does not replace the full execution specification, historical reports, accepted ADRs or exact-SHA evidence.
+
 ## Mandatory source documents
 
 1. Full execution specification (read the entire document):
