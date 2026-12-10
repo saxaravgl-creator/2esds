@@ -44,17 +44,17 @@ export function buildUiStylesheet(): string {
 		`${ROOT} .esds-ui-dialog-content{max-height:60vh;padding:var(--esds-ui-space-4) var(--esds-ui-space-5);overflow:auto;}`,
 		`${ROOT} .esds-ui-dialog-footer{display:flex;justify-content:flex-end;gap:var(--esds-ui-space-3);padding:var(--esds-ui-space-3) var(--esds-ui-space-5) var(--esds-ui-space-5);}`,
 		`${ROOT} .esds-ui-responsive-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--esds-ui-card-min-width)),1fr));gap:var(--esds-ui-space-4);}`,
-		`${ROOT} .esds-catalog-items{min-width:0;}`
-		`${ROOT} .esds-catalog-items[data-layout="grid"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--esds-ui-card-min-width)),1fr));align-items:stretch;gap:var(--esds-ui-space-4);}`
-		`${ROOT} .esds-catalog-items[data-layout="list"]{display:flex;flex-direction:column;gap:var(--esds-ui-space-3);}`
-		`${ROOT} .esds-catalog-items .esds-group-header{grid-column:1/-1;}`
-		`${ROOT} .esds-catalog-items[data-density="large"] .esds-ui-card{min-height:12rem;padding:var(--esds-ui-space-6);}`
-		`${ROOT} .esds-catalog-items[data-density="comfortable"] .esds-ui-card{min-height:8rem;padding:var(--esds-ui-space-4);}`
-		`${ROOT} .esds-catalog-items[data-density="compact"] .esds-ui-card{min-height:5rem;padding:var(--esds-ui-space-2) var(--esds-ui-space-3);}`
-		`${ROOT} .esds-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:var(--esds-ui-space-1);padding:var(--esds-ui-space-2);padding-bottom:calc(var(--esds-ui-space-2) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--esds-ui-outline);background:var(--esds-ui-surface-1);}`
-		`${ROOT} .esds-bottom-nav-item{display:flex;min-width:0;min-height:var(--esds-ui-target-min);align-items:center;justify-content:center;padding:var(--esds-ui-space-2) var(--esds-ui-space-1);border:1px solid transparent;border-radius:var(--esds-ui-radius-medium);background:transparent;color:var(--esds-ui-text-secondary);font:inherit;font-size:var(--esds-ui-font-size-metadata);text-align:center;overflow-wrap:anywhere;}`
-		`${ROOT} .esds-bottom-nav-item.is-active{border-color:var(--esds-ui-outline-accessible);background:var(--esds-ui-selected-surface);color:var(--esds-ui-accent-cyan);font-weight:600;}`
-		`${ROOT} .esds-bottom-nav-item:focus-visible{outline:var(--esds-ui-focus-width) solid var(--esds-ui-focus);outline-offset:var(--esds-ui-focus-offset);}`
+		`${ROOT} .esds-catalog-items{min-width:0;}`,
+		`${ROOT} .esds-catalog-items[data-layout="grid"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--esds-ui-card-min-width)),1fr));align-items:stretch;gap:var(--esds-ui-space-4);}`,
+		`${ROOT} .esds-catalog-items[data-layout="list"]{display:flex;flex-direction:column;gap:var(--esds-ui-space-3);}`,
+		`${ROOT} .esds-catalog-items .esds-group-header{grid-column:1/-1;}`,
+		`${ROOT} .esds-catalog-items[data-density="large"] .esds-ui-card{min-height:12rem;padding:var(--esds-ui-space-6);}`,
+		`${ROOT} .esds-catalog-items[data-density="comfortable"] .esds-ui-card{min-height:8rem;padding:var(--esds-ui-space-4);}`,
+		`${ROOT} .esds-catalog-items[data-density="compact"] .esds-ui-card{min-height:5rem;padding:var(--esds-ui-space-2) var(--esds-ui-space-3);}`,
+		`${ROOT} .esds-bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:var(--esds-ui-space-1);padding:var(--esds-ui-space-2);padding-bottom:calc(var(--esds-ui-space-2) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--esds-ui-outline);background:var(--esds-ui-surface-1);}`,
+		`${ROOT} .esds-bottom-nav-item{display:flex;min-width:0;min-height:var(--esds-ui-target-min);align-items:center;justify-content:center;padding:var(--esds-ui-space-2) var(--esds-ui-space-1);border:1px solid transparent;border-radius:var(--esds-ui-radius-medium);background:transparent;color:var(--esds-ui-text-secondary);font:inherit;font-size:var(--esds-ui-font-size-metadata);text-align:center;overflow-wrap:anywhere;}`,
+		`${ROOT} .esds-bottom-nav-item.is-active{border-color:var(--esds-ui-outline-accessible);background:var(--esds-ui-selected-surface);color:var(--esds-ui-accent-cyan);font-weight:600;}`,
+		`${ROOT} .esds-bottom-nav-item:focus-visible{outline:var(--esds-ui-focus-width) solid var(--esds-ui-focus);outline-offset:var(--esds-ui-focus-offset);}`,
 		`${ROOT} .esds-ui-muted{color:var(--esds-ui-text-secondary);}`,
 		`@container esds-ui (max-width:479px){${ROOT} .esds-ui-responsive-grid{grid-template-columns:minmax(0,1fr);}${ROOT} .esds-ui-dialog{position:fixed;inset:auto 0 0;width:100%;max-width:100%;max-height:85vh;margin:0;border-radius:var(--esds-ui-radius-large) var(--esds-ui-radius-large) 0 0;border-bottom:0;}${ROOT} .esds-ui-dialog-footer{padding-bottom:calc(var(--esds-ui-space-5) + env(safe-area-inset-bottom, 0px));}}`,
 		`@container esds-ui (min-width:480px) and (max-width:899px){${ROOT} .esds-ui-responsive-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}`,
