@@ -338,19 +338,9 @@ describe("AUD-007 view renderer behavior (Task 29 Batch 1)", () => {
 		expect(ui.doc.activeElement).toBe(searchInput);
 	});
 	it("renders a real Grid/List container even when the catalog contains one item", async () => {
-		const seed: CatalogItem[] = [
-			{
-				ref: { libraryKind: "palette", id: "pal-grid-one" },
-				name: "Single palette",
-				categoryId: "default",
-				updatedAt: 1,
-				favorite: false,
-				lastOpenedAt: null,
-				createdAt: 1,
-				lastUsedAt: null,
-			},
-		];
-		const ui = createUiRuntime({ seed });
+		const ui = createUiRuntime();
+		ui.library.createPalette({ name: "Single palette" });
+		ui.session.syncCatalogFromLibrary();
 		ui.nav.navigate("palette-library", { libraryKind: "palette" });
 		ui.renderer.render(ui.root as unknown as HTMLElement);
 
