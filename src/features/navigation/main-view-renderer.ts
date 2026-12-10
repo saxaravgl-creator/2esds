@@ -363,20 +363,12 @@ export class MainViewRenderer {
 		}
 		const prefs = library.getPreferences(kind);
 		const nav = this.services.navigation;
-		// Map library density → UI density/layout
-		if (prefs.density === "list") {
-			nav.setLayout("list");
-			nav.setDensity("comfortable");
-		} else if (prefs.density === "large") {
-			nav.setLayout("grid");
-			nav.setDensity("large");
-		} else if (prefs.density === "compact") {
-			nav.setLayout("grid");
-			nav.setDensity("compact");
-		} else {
-			nav.setLayout("grid");
-			nav.setDensity("comfortable");
-		}
+		// Keep layout and density independent; legacy "list" density remains readable.
+		const legacyList = prefs.layout === undefined && prefs.density === "list";
+		nav.setLayout(prefs.layout ?? (legacyList ? "list" : "grid"));
+		if (prefs.density === "large") nav.setDensity("large");
+		else if (prefs.density === "compact") nav.setDensity("compact");
+		else nav.setDensity("comfortable");
 		const legacySortMap = {
 			"name-asc": "name",
 			"name-desc": "nameDesc",
@@ -397,16 +389,13 @@ export class MainViewRenderer {
 		if (!library?.setPreferences) return;
 		const state = this.services.navigation.getState();
 		const density =
-			state.layout === "list"
-				? "list"
-				: state.density === "comfortable"
-					? "medium"
-					: state.density === "large"
-						? "large"
-						: "compact";
-		// Persist the exact catalog key; collapsing to legacy three-way values
-		// loses direction and created/old/used-old choices on the next reopen.
-		library.setPreferences(kind, { density, itemSort: state.sortKey });
+			state.density === "comfortable"
+				? "medium"
+				: state.density === "large"
+					? "large"
+					: "compact";
+		// Layout, density and sort are separate persisted dimensions.
+		library.setPreferences(kind, { layout: state.layout, density, itemSort: state.sortKey });
 	}
 
 	private renderChrome(parent: HTMLElement, state: NavigationState): void {
