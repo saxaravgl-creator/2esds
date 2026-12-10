@@ -11,6 +11,12 @@
 - Default branch: `foundation/phase-1-project-foundation`
 - Coordination branch: `coordination/mistral-stage-1-7-handoff`
 
+## Master project context
+
+- Consolidated MASTER HANDOFF (draft PR in Vloge): https://github.com/saxaravgl-creator/Vloge/blob/coordination/2esds-master-handoff-2026-12-10/2ESDS/MASTER_HANDOFF/2ESDS_MASTER_HANDOFF_2026-12-10.md
+- Complete 236-file source inventory: https://github.com/saxaravgl-creator/Vloge/blob/coordination/2esds-master-handoff-2026-12-10/2ESDS/MASTER_HANDOFF/2ESDS_SOURCE_DOCUMENT_INVENTORY_2026-12-10.md
+- Vloge draft PR #1: https://github.com/saxaravgl-creator/Vloge/pull/1
+
 ## Documents for Mistral
 
 1. **Start-here instructions prepared in this ChatGPT workflow**  
