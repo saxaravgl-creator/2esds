@@ -639,15 +639,15 @@ export class ESDSPlugin extends Plugin {
 
 	private async activateMainView(): Promise<void> {
 		const { workspace } = this.app;
-		const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
-		const first = existing[0];
-		if (first) {
-			await first.setViewState({ type: ESDS_VIEW_TYPE, active: true });
-			workspace.setActiveLeaf(first, { focus: true });
-			return;
+		try {
+			const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
+			const leaf = existing[0] ?? workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
+			await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
+			await workspace.revealLeaf(leaf);
+			workspace.setActiveLeaf(leaf, { focus: true });
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`2ESDS: не удалось открыть библиотеку. ${message}`);
 		}
-		const leaf: WorkspaceLeaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
-		await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
-		workspace.setActiveLeaf(leaf, { focus: true });
 	}
 }

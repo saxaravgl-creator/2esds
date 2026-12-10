@@ -39,6 +39,7 @@ export function isLibraryItemSort(value: unknown): value is LibraryItemSort {
 }
 
 export interface LibraryViewPreferences {
+	readonly layout?: "grid" | "list";
 	readonly density: LibraryDensity;
 	readonly itemSort: LibraryItemSort;
 	readonly categorySort: "manual" | "name-asc" | "name-desc" | "item-count" | "updated-desc";
@@ -52,6 +53,7 @@ export interface LibraryPreferences {
 
 export function defaultLibraryPreferences(): LibraryPreferences {
 	const defaults: LibraryViewPreferences = {
+		layout: "grid",
 		density: "medium",
 		itemSort: "updatedAt",
 		categorySort: "manual",

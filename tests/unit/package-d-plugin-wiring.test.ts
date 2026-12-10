@@ -27,4 +27,13 @@ describe("package D plugin wiring", () => {
 		expect(callArgs).toContain("this.noteStyling");
 		expect(callArgs).not.toContain("?? undefined");
 	});
+
+	it("reveals the existing or newly created view leaf and reports activation errors", () => {
+		const source = readPluginSource();
+		const activation = source.slice(source.indexOf("private async activateMainView()"));
+		expect(activation).toContain("workspace.getLeavesOfType(ESDS_VIEW_TYPE)");
+		expect(activation).toContain("await workspace.revealLeaf(leaf)");
+		expect(activation).toContain("catch (error)");
+		expect(activation).toContain("new Notice(");
+	});
 });

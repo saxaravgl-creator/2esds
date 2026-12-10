@@ -16,6 +16,11 @@
 			"required": ["density", "itemSort", "categorySort", "searchScope"],
 			"additionalProperties": false,
 			"properties": {
+				"layout": {
+					"type": "string",
+					"enum": ["grid", "list"],
+					"description": "Optional independent catalog layout preference; absent values migrate using the legacy density field."
+				},
 				"density": {
 					"type": "string",
 					"enum": ["large", "medium", "compact", "list"]

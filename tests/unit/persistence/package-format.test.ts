@@ -4,6 +4,7 @@ import {
 	buildLibraryPackage,
 	integrityHash,
 	parseLibraryPackage,
+	isLibraryPreferences,
 	utf8ByteLength,
 	zipContainerStatus,
 } from "../../../src/features/persistence/package-format";
@@ -18,6 +19,17 @@ describe("library package format", () => {
 		expect(pkg.manifest.entries.length).toBe(2);
 		const parsed = parseLibraryPackage(pkg);
 		expect(parsed.ok).toBe(true);
+	});
+
+	it("accepts independent layout preferences and rejects unsupported layout values", () => {
+		const repo = new MemoryLibraryRepository();
+		repo.setPreferences("palette", { layout: "list", density: "compact" });
+		const preferences = repo.exportSnapshot().preferences;
+		expect(isLibraryPreferences(preferences)).toBe(true);
+		expect(isLibraryPreferences({
+			...preferences,
+			palette: { ...preferences.palette, layout: "columns" },
+		})).toBe(false);
 	});
 
 	// prettier-ignore

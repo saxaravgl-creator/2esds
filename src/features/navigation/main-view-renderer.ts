@@ -548,20 +548,12 @@ export class MainViewRenderer {
 		}
 		const prefs = library.getPreferences(kind);
 		const nav = this.services.navigation;
-		// Map library density → UI density/layout
-		if (prefs.density === "list") {
-			nav.setLayout("list");
-			nav.setDensity("comfortable");
-		} else if (prefs.density === "large") {
-			nav.setLayout("grid");
-			nav.setDensity("large");
-		} else if (prefs.density === "compact") {
-			nav.setLayout("grid");
-			nav.setDensity("compact");
-		} else {
-			nav.setLayout("grid");
-			nav.setDensity("comfortable");
-		}
+		// Layout and density are independent; retain the legacy density=list fallback.
+		const legacyList = prefs.layout === undefined && prefs.density === "list";
+		nav.setLayout(prefs.layout ?? (legacyList ? "list" : "grid"));
+		if (prefs.density === "large") nav.setDensity("large");
+		else if (prefs.density === "compact") nav.setDensity("compact");
+		else nav.setDensity("comfortable");
 		const legacySortMap = {
 			"name-asc": "name",
 			"name-desc": "nameDesc",
@@ -575,23 +567,6 @@ export class MainViewRenderer {
 				: (prefs.itemSort as import("./types").CatalogSortKey);
 		nav.setSortKey(sortKey);
 		this.prefsHydratedKind = kind;
-	}
-
-	private syncViewPreferences(kind: "palette" | "background"): void {
-		const library = this.services.library;
-		if (!library?.setPreferences) return;
-		const state = this.services.navigation.getState();
-		const density =
-			state.layout === "list"
-				? "list"
-				: state.density === "comfortable"
-					? "medium"
-					: state.density === "large"
-						? "large"
-						: "compact";
-		// Persist the exact catalog key; collapsing to legacy three-way values
-		// loses direction and created/old/used-old choices on the next reopen.
-		library.setPreferences(kind, { density, itemSort: state.sortKey });
 	}
 
 	private renderChrome(parent: HTMLElement, state: NavigationState): void {
@@ -1126,9 +1101,11 @@ export class MainViewRenderer {
 				{ value: "lastUsedAtOld", label: RU.sortUsedOld },
 			],
 			onValueChange: (value) => {
-				this.services.navigation.setSortKey(value as import("./types").CatalogSortKey);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "itemSort",
+					value,
+				});
 			},
 		});
 		viewBar.appendChild(sortSelect.root);
@@ -1141,9 +1118,11 @@ export class MainViewRenderer {
 			b.className = "esds-category-chip" + (state.layout === layout ? " is-active" : "");
 			b.textContent = label;
 			b.addEventListener("click", () => {
-				this.services.navigation.setLayout(layout);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "layout",
+					value: layout,
+				});
 			});
 			viewBar.appendChild(b);
 		}
@@ -1157,9 +1136,11 @@ export class MainViewRenderer {
 			b.className = "esds-category-chip" + (state.density === density ? " is-active" : "");
 			b.textContent = label;
 			b.addEventListener("click", () => {
-				this.services.navigation.setDensity(density);
-				this.syncViewPreferences(kind);
-				this.redraw();
+				void this.run("action.settings.preference.set", {
+					libraryKind: kind,
+					key: "density",
+					value: density === "comfortable" ? "medium" : density,
+				});
 			});
 			viewBar.appendChild(b);
 		}
@@ -1248,6 +1229,9 @@ export class MainViewRenderer {
 				tone: "neutral",
 			}),
 		);
+		const catalogItems = div(doc, "esds-catalog-items");
+		catalogItems.setAttribute("data-layout", state.layout);
+		catalogItems.setAttribute("data-density", state.density);
 		let lastGroup: string | null = null;
 		for (const item of page.items) {
 			// Group headers by category when browsing the whole library
@@ -1257,7 +1241,7 @@ export class MainViewRenderer {
 				header.className = "esds-group-header";
 				header.setAttribute("data-esds-group", item.categoryId);
 				header.textContent = item.categoryId || "Без категории";
-				parent.appendChild(header);
+				catalogItems.appendChild(header);
 			}
 			const selectedMark = this.services.selection.isSelected(item.ref) ? "\u2713 " : "";
 			const meta = state.showMetadata
@@ -1308,8 +1292,9 @@ export class MainViewRenderer {
 					focusedItemId: item.ref.id,
 				});
 			});
-			parent.appendChild(card);
+			catalogItems.appendChild(card);
 		}
+		parent.appendChild(catalogItems);
 	}
 
 	private renderEditor(parent: HTMLElement, state: NavigationState): void {
@@ -1524,6 +1509,13 @@ export class MainViewRenderer {
 			feedback.tone === "warning"
 				? { ...feedback, message: this.feedbackCoalescer.record(feedback.tone, feedback.message).message }
 				: feedback;
+		if (id === "action.settings.preference.set" && feedback.tone === "success") {
+			const kind = input?.libraryKind;
+			if (kind === "palette" || kind === "background") {
+				this.prefsHydratedKind = null;
+				this.hydrateViewPreferences(kind);
+			}
+		}
 		if (id === "action.object.update-metadata" && feedback.tone === "success") {
 			this.metadataEditorOpen = false;
 			this.metadataEditorTargetId = null;
@@ -1916,8 +1908,10 @@ export class MainViewRenderer {
 		sample.classList.add("esds-design-preview");
 
 		const headings = div(doc, "esds-design-preview-headings");
-		for (const level of [1, 2, 3] as const) {
+		for (const [level, role] of [[1, "st-le"], [2, "st-fo"], [3, "st-lt"]] as const) {
 			const heading = doc.createElement(`h${level}`);
+			heading.className = role;
+			heading.setAttribute("data-esds-preview-heading", role);
 			heading.textContent = `Заголовок H${level}`;
 			headings.appendChild(heading);
 		}
@@ -1984,17 +1978,26 @@ export class MainViewRenderer {
 		}
 		table.append(thead, tbody);
 
-		const callout = doc.createElement("div");
-		callout.className = "callout";
-		callout.setAttribute("data-callout", "note");
-		callout.setAttribute("data-esds-preview-part", "callout");
-		const calloutTitle = doc.createElement("div");
-		calloutTitle.className = "callout-title";
-		calloutTitle.textContent = "Note";
-		const calloutContent = doc.createElement("div");
-		calloutContent.className = "callout-content";
-		calloutContent.textContent = "Стандартный Callout на цветах палитры.";
-		callout.append(calloutTitle, calloutContent);
+		const callouts = [
+			{ kind: "note", role: "st-no", title: "Note", content: "Информация и заметка." },
+			{ kind: "tip", role: "st-su", title: "Tip", content: "Совет и полезная подсказка." },
+			{ kind: "important", role: "st-im", title: "Important", content: "Важный акцент." },
+			{ kind: "warning", role: "st-wa", title: "Warning", content: "Предупреждение." },
+		].map(({ kind, role, title, content }) => {
+			const callout = doc.createElement("div");
+			callout.className = `callout ${role}`;
+			callout.setAttribute("data-callout", kind);
+			callout.setAttribute("data-esds-preview-part", "callout");
+			callout.setAttribute("data-esds-callout-kind", kind);
+			const calloutTitle = doc.createElement("div");
+			calloutTitle.className = "callout-title";
+			calloutTitle.textContent = title;
+			const calloutContent = doc.createElement("div");
+			calloutContent.className = "callout-content";
+			calloutContent.textContent = content;
+			callout.append(calloutTitle, calloutContent);
+			return callout;
+		});
 
 		const roleStrip = div(doc, "esds-design-preview-roles");
 		roleStrip.setAttribute("data-esds-role-count", String(PREVIEW_ROLE_IDS.length));
@@ -2007,7 +2010,7 @@ export class MainViewRenderer {
 			roleStrip.appendChild(cell);
 		}
 
-		sample.append(headings, body, inlineParagraph, pre, table, callout, roleStrip);
+		sample.append(headings, body, inlineParagraph, pre, table, ...callouts, roleStrip);
 		return true;
 	}
 
