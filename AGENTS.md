@@ -37,10 +37,11 @@ Platform/infrastructure implementations are wired in `app`.
 ## Required Mistral workflow
 
 - Read `docs/AI/MISTRAL_STAGE_1_7_START_HERE.md` first, then read the linked full execution specification and handoff in Vloge.
-- Work only in a dedicated branch based on the current default branch. Suggested naming: `mistral/stage-1-7-completion` (or a new stage-specific branch if the work is split).
+- Re-fetch the live product PR #28 base/head before branching. At the 2026-12-10 snapshot the active product branch is `feature/android-gallery-ux` (`179475398da4fa8141d4f8ce69e860f9bc78f1d5`) and its integration base is `delivery/android-installable` (`ea672539fa6c3fe5b19bf9bac6d89c7493fc35ca`). The owner fork has both refs at those SHAs. If still current, create `mistral/stage-1-7-completion` from `feature/android-gallery-ux`, not from the default branch.
+- Target the implementation PR to `delivery/android-installable`, or whatever live integration base PR #28 targets after re-fetch. Do not target the default branch unless the live product PR integration target has explicitly changed.
 - Never commit directly to the default branch.
 - Commit coherent, reviewable increments. Keep each stage traceable to requirements and tests.
-- Open a Pull Request targeting the repository default branch. Do not merge it.
+- Open a Pull Request targeting the live product integration base described above. Do not merge it.
 - The PR description must include: scope, changed areas, stage/task mapping, tests actually run with results, known gaps, risk notes, and links to the audit report/evidence.
 - Publish detailed reports and evidence to the Vloge repository when write access is available:
   https://github.com/saxaravgl-creator/Vloge
