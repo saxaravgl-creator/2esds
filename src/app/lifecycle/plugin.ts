@@ -2,7 +2,7 @@
  * 2ESDS plugin entry — Stage 4 rendering + Stage 6 shell + Stage 7 library foundation.
  */
 
-import { apiVersion, Notice, Plugin, WorkspaceLeaf } from "obsidian";
+import { apiVersion, Notice, Plugin } from "obsidian";
 import { ActionDispatcher } from "../../features/actions/dispatcher";
 import type { ActionContext } from "../../features/actions/types";
 import { MemoryCatalogRepository } from "../../features/catalogs/memory-catalog-repository";
@@ -643,7 +643,7 @@ export class ESDSPlugin extends Plugin {
 			const existing = workspace.getLeavesOfType(ESDS_VIEW_TYPE);
 			const leaf = existing[0] ?? (workspace.getRightLeaf(false) ?? workspace.getLeaf(true));
 			await leaf.setViewState({ type: ESDS_VIEW_TYPE, active: true });
-			workspace.revealLeaf(leaf);
+			await workspace.revealLeaf(leaf);
 			workspace.setActiveLeaf(leaf, { focus: true });
 		} catch (error) {
 			const detail = error instanceof Error ? error.message : String(error);
