@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { MemoryLibraryRepository } from "../../../src/features/persistence/library-repository";
 import { loadLibraryFromPluginData } from "../../../src/features/persistence/plugin-data-adapter";
 import { RU } from "../../../src/features/shared-ui/i18n-ru";
-import { buttonByLabel, createUiRuntime, findByAttr, flush, itemCards } from "../../helpers/ui-harness";
+import {
+	buttonByLabel,
+	createUiRuntime,
+	findByAttr,
+	flush,
+	itemCards,
+} from "../../helpers/ui-harness";
 
 describe("catalog layout persistence", () => {
 	it("renders a one-item catalog in Grid and List and persists independent preferences", async () => {

@@ -26,10 +26,12 @@ describe("library package format", () => {
 		repo.setPreferences("palette", { layout: "list", density: "compact" });
 		const preferences = repo.exportSnapshot().preferences;
 		expect(isLibraryPreferences(preferences)).toBe(true);
-		expect(isLibraryPreferences({
-			...preferences,
-			palette: { ...preferences.palette, layout: "columns" },
-		})).toBe(false);
+		expect(
+			isLibraryPreferences({
+				...preferences,
+				palette: { ...preferences.palette, layout: "columns" },
+			}),
+		).toBe(false);
 	});
 
 	// prettier-ignore

@@ -4,8 +4,12 @@ import { MemoryLibraryRepository } from "../../../src/features/persistence/libra
 describe("independent catalog layout preferences", () => {
 	it("round-trips layout independently for Palette and Background", () => {
 		const repo = new MemoryLibraryRepository();
-		expect(repo.setPreferences("palette", { layout: "list", density: "compact" }).ok).toBe(true);
-		expect(repo.setPreferences("background", { layout: "grid", density: "large" }).ok).toBe(true);
+		expect(repo.setPreferences("palette", { layout: "list", density: "compact" }).ok).toBe(
+			true,
+		);
+		expect(repo.setPreferences("background", { layout: "grid", density: "large" }).ok).toBe(
+			true,
+		);
 		const restored = new MemoryLibraryRepository();
 		const imported = restored.importSnapshot(repo.exportSnapshot(), "replace");
 		expect(imported.ok).toBe(true);

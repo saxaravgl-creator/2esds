@@ -243,7 +243,8 @@ export class MemoryLibraryRepository implements LibraryRepository {
 		patch: Partial<LibraryPreferences["palette"]>,
 	): OperationOutcome<LibraryPreferences["palette"]> {
 		const next = { ...this.preferences[kind], ...patch };
-		const validLayout = next.layout === undefined || next.layout === "grid" || next.layout === "list";
+		const validLayout =
+			next.layout === undefined || next.layout === "grid" || next.layout === "list";
 		if (
 			!validLayout ||
 			!["large", "medium", "compact", "list"].includes(next.density) ||
@@ -1671,7 +1672,8 @@ export class MemoryLibraryRepository implements LibraryRepository {
 			const validView = (view: unknown) => {
 				if (!view || typeof view !== "object") return false;
 				const item = view as Record<string, unknown>;
-				const validLayout = item.layout === undefined || item.layout === "grid" || item.layout === "list";
+				const validLayout =
+					item.layout === undefined || item.layout === "grid" || item.layout === "list";
 				return (
 					validLayout &&
 					["large", "medium", "compact", "list"].includes(String(item.density)) &&

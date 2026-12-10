@@ -1908,7 +1908,11 @@ export class MainViewRenderer {
 		sample.classList.add("esds-design-preview");
 
 		const headings = div(doc, "esds-design-preview-headings");
-		for (const [level, role] of [[1, "st-le"], [2, "st-fo"], [3, "st-lt"]] as const) {
+		for (const [level, role] of [
+			[1, "st-le"],
+			[2, "st-fo"],
+			[3, "st-lt"],
+		] as const) {
 			const heading = doc.createElement(`h${level}`);
 			heading.className = role;
 			heading.setAttribute("data-esds-preview-heading", role);

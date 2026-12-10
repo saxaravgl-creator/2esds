@@ -99,7 +99,9 @@ describe("P1-D palette design-system preview", () => {
 			"warning",
 		]);
 		for (const callout of callouts) {
-			expect(findAll(callout, (el) => el.className.includes("callout-title"))).toHaveLength(1);
+			expect(findAll(callout, (el) => el.className.includes("callout-title"))).toHaveLength(
+				1,
+			);
 		}
 
 		const roleStrip = findAll(

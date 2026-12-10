@@ -206,7 +206,8 @@ export function isLibraryPreferences(value: unknown): value is LibraryPreference
 	if (!isObject(value)) return false;
 	const validView = (view: unknown): boolean => {
 		if (!isObject(view)) return false;
-		const validLayout = view.layout === undefined || view.layout === "grid" || view.layout === "list";
+		const validLayout =
+			view.layout === undefined || view.layout === "grid" || view.layout === "list";
 		return (
 			validLayout &&
 			["large", "medium", "compact", "list"].includes(String(view.density)) &&
