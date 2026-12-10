@@ -194,8 +194,8 @@ describe("MemoryLibraryRepository", () => {
 
 	it("persists separate Palette and Background preferences and activity events in snapshots", () => {
 		const repo = new MemoryLibraryRepository();
-		expect(repo.setPreferences("palette", { density: "compact" }).ok).toBe(true);
-		expect(repo.setPreferences("background", { density: "large" }).ok).toBe(true);
+		expect(repo.setPreferences("palette", { layout: "list", density: "compact" }).ok).toBe(true);
+		expect(repo.setPreferences("background", { layout: "grid", density: "large" }).ok).toBe(true);
 		const palette = repo.createPalette({ name: "Tracked" });
 		expect(palette.ok).toBe(true);
 		expect(
@@ -208,13 +208,32 @@ describe("MemoryLibraryRepository", () => {
 		const snapshot = repo.exportSnapshot();
 		const restored = new MemoryLibraryRepository();
 		expect(restored.importSnapshot(snapshot, "replace").ok).toBe(true);
+		expect(restored.getPreferences("palette").layout).toBe("list");
 		expect(restored.getPreferences("palette").density).toBe("compact");
+		expect(restored.getPreferences("background").layout).toBe("grid");
 		expect(restored.getPreferences("background").density).toBe("large");
 		expect(restored.listActivity()).toHaveLength(snapshot.activityEvents?.length ?? 0);
 		restored.clearActivity();
 		restored.clearRecents();
 		expect(restored.listTrash()).toHaveLength(0);
 		expect(restored.list("palette")).toHaveLength(1);
+	});
+
+	it("rejects snapshots with invalid independent layout values without mutating state", () => {
+		const source = new MemoryLibraryRepository();
+		const snapshot = source.exportSnapshot();
+		const malformed = {
+			...snapshot,
+			preferences: {
+				...snapshot.preferences!,
+				palette: { ...snapshot.preferences!.palette, layout: "columns" },
+			},
+		};
+		const target = new MemoryLibraryRepository();
+		const preserved = target.createPalette({ name: "Preserved" });
+		const result = target.importSnapshot(malformed as never, "replace");
+		expect(result).toMatchObject({ ok: false, code: "PREFERENCES_SHAPE" });
+		expect(target.get("palette", preserved.value!.id)?.name).toBe("Preserved");
 	});
 
 	it("exports and imports snapshots with merge skip of existing ids", () => {
