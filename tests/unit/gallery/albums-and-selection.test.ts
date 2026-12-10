@@ -2065,11 +2065,11 @@ describe("Gallery category deletion through the durable boundary (G13/G14/G15)",
 		if (rec?.kind === "palette") expect(rec.tags).toContain("deep-bulk");
 	});
 
-	it("deep: settings.preference.set density then library.refresh rehydrates prefs", async () => {
+	it("deep: settings.preference.set layout then library.refresh rehydrates prefs", async () => {
 		const ui = createUiRuntime();
 		const set = await ui.dispatcher.dispatch("action.settings.preference.set", {
 			...stage7Context,
-			input: { libraryKind: "palette", key: "density", value: "list" },
+			input: { libraryKind: "palette", key: "layout", value: "list" },
 		});
 		expect(set.tone).toBe("success");
 		expect(ui.library.getPreferences("palette").layout).toBe("list");
