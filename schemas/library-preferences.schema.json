@@ -12,7 +12,7 @@
 		},
 		"background": {
 			"$ref": "#/$defs/LibraryViewPreferences"
-		},
+		}
 	},
 	"$defs": {
 		"LibraryViewPreferences": {
