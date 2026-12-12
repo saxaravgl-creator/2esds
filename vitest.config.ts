@@ -4,8 +4,7 @@ export default defineConfig({
 	test: {
 		include: ["tests/**/*.test.ts"],
 		environment: "node",
-		// Phase 1 ships no standalone unit logic yet; see docs/testing/strategy.md.
-		passWithNoTests: true,
+		// Keep the default fail-on-zero-tests behavior so test discovery regressions fail CI.
 		coverage: {
 			provider: "v8",
 			reporter: ["text", "html"],
