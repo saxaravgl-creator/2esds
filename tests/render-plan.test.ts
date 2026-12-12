@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { validatePaletteV2 } from "../src/core/palette";
-import { validateBackgroundV1 } from "../src/core/background";
+import { buildBackgroundCssVariables, validateBackgroundV1 } from "../src/core/background";
 import {
 	createDefaultEffectRegistry,
 	EffectRegistry,
 	coreEffectProvider,
+	type EffectProvider,
 } from "../src/core/effects";
 import {
 	buildRenderPlan,
@@ -18,6 +19,59 @@ import { getSemanticCombinationStatus } from "../src/core/semantic-classes";
 import aligned from "./fixtures/palettes/valid-palette-v2-stage2-ids.json";
 import validMulti from "./fixtures/backgrounds/valid-background-multi-layer.json";
 import validMesh from "./fixtures/effects/valid-third-party-provider-mesh.json";
+
+function makeMeshProvider(capabilities: readonly string[] = ["multi-spot-mesh"]): EffectProvider {
+	return {
+		providerId: "esds.mesh",
+		apiVersion: "1.0.0",
+		capabilities,
+		validate(params: unknown) {
+			const spots = (params as { spots?: unknown } | null)?.spots;
+			const ok =
+				Array.isArray(spots) &&
+				spots.every(
+					(spot) =>
+						typeof spot === "object" &&
+						spot !== null &&
+						typeof (spot as { x?: unknown }).x === "number" &&
+						typeof (spot as { y?: unknown }).y === "number" &&
+						typeof (spot as { color?: unknown }).color === "string" &&
+						typeof (spot as { radius?: unknown }).radius === "number",
+				);
+			return {
+				ok,
+				issues: ok
+					? []
+					: [
+							{
+								code: "MESH_SPOTS_INVALID",
+								severity: "error" as const,
+								path: "params.spots",
+								message: "Mesh spots must be structured numeric positions and safe colours",
+							},
+						],
+			};
+		},
+		buildRenderPlan(params: unknown, context) {
+			const spots = (params as { spots: Array<{ x: number; y: number; color: string; radius: number }> }).spots;
+			return spots.map((spot, index) => ({
+				effectType: "radial",
+				params: {
+					shape: "ellipse",
+					position: { x: spot.x, y: spot.y },
+					stops: [
+						{ color: spot.color, position: 0 },
+						{ color: `${spot.color}00`, position: spot.radius },
+					],
+				},
+				opacity: context.layer.opacity,
+				blendMode: context.layer.blendMode,
+				order: context.layer.order + index / (spots.length + 1),
+				priority: context.layer.priority,
+			}));
+		},
+	};
+}
 
 function makeInput(
 	paletteJson: unknown = aligned,
@@ -161,13 +215,8 @@ describe("buildRenderPlan", () => {
 		expect(json).not.toContain("eval(");
 	});
 
-	it("accepts a registry that includes esds.mesh", () => {
-		const meshProvider = {
-			...coreEffectProvider,
-			providerId: "esds.mesh",
-			capabilities: ["multi-spot-mesh"],
-		};
-		const registry = new EffectRegistry([coreEffectProvider, meshProvider]);
+	it("expands a custom provider into CSS-safe core layers and emits them", () => {
+		const registry = new EffectRegistry([coreEffectProvider, makeMeshProvider()]);
 		const input = makeInput(aligned, validMesh);
 		const plan = buildRenderPlan(
 			{
@@ -179,7 +228,58 @@ describe("buildRenderPlan", () => {
 			},
 			registry,
 		);
-		expect(plan.backgroundLayers.some((l) => l.providerId === "esds.mesh")).toBe(true);
+		expect(plan.backgroundLayers).toHaveLength(4);
+		expect(plan.backgroundLayers.every((layer) => layer.providerId === "esds.core")).toBe(true);
+		expect(plan.degraded).not.toContain("layer:mesh-spots");
+		const css = buildBackgroundCssVariables(plan);
+		expect(css["--esds-bg-images"]).toContain("radial-gradient");
+		expect(css["--esds-bg-images"]).not.toContain("multi-spot-mesh");
+	});
+
+	it("uses the layer fallback when the provider API major version is unsupported", () => {
+		const incompatible = {
+			...validMesh,
+			composition: {
+				...validMesh.composition,
+				layers: validMesh.composition.layers.map((layer) =>
+					layer.providerId === "esds.mesh"
+						? { ...layer, providerApiVersion: "2" }
+						: layer,
+				),
+			},
+		};
+		const input = makeInput(aligned, incompatible);
+		const plan = buildRenderPlan(
+			{
+				...input,
+				capabilities: {
+					...DEFAULT_CAPABILITIES,
+					effectProviders: ["esds.core", "esds.mesh"],
+				},
+			},
+			new EffectRegistry([coreEffectProvider, makeMeshProvider()]),
+		);
+		expect(plan.degraded).toContain("layer:mesh-spots");
+		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_API_VERSION_UNSUPPORTED")).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
+		expect(buildBackgroundCssVariables(plan)["--esds-bg-images"]).toContain("radial-gradient");
+	});
+
+	it("uses a safe fallback when a provider declares but does not support an effect capability", () => {
+		const input = makeInput(aligned, validMesh);
+		const plan = buildRenderPlan(
+			{
+				...input,
+				capabilities: {
+					...DEFAULT_CAPABILITIES,
+					effectProviders: ["esds.core", "esds.mesh"],
+				},
+			},
+			new EffectRegistry([coreEffectProvider, makeMeshProvider(["linear"])]),
+		);
+		expect(plan.degraded).toContain("layer:mesh-spots");
+		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_CAPABILITY_UNSUPPORTED")).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
 	});
 });
 
