@@ -16,6 +16,7 @@ function layer(id: string, providerId: string): LayerDescriptor {
 }
 
 describe("EffectRegistry provider fault isolation", () => {
+	// Keep one provider crash local: a healthy registered provider must still be validated.
 	it("skips a provider that throws and continues validating independent layers", () => {
 		const brokenProvider: EffectProvider = {
 			providerId: "vendor.example.broken",
