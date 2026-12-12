@@ -159,13 +159,26 @@ describe("P1-E: device-class budgets (ADR-009 §4)", () => {
 	});
 
 	it("the rendered subset changes while the composition data is untouched", () => {
+		const renderableLinear = (id: string, priority: number, order: number) =>
+			layer({
+				id,
+				priority,
+				order,
+				params: {
+					angleDeg: 180,
+					stops: [
+						{ color: "#101010", position: 0 },
+						{ color: "#202020", position: 1 },
+					],
+				},
+			});
 		const composition = background([
-			layer({ id: "a", priority: 5, order: 1 }),
-			layer({ id: "b", priority: 4, order: 2 }),
-			layer({ id: "c", priority: 3, order: 3 }),
-			layer({ id: "d", priority: 2, order: 4 }),
-			layer({ id: "e", priority: 1, order: 5 }),
-			layer({ id: "f", priority: 0, order: 6 }),
+			renderableLinear("a", 5, 1),
+			renderableLinear("b", 4, 2),
+			renderableLinear("c", 3, 3),
+			renderableLinear("d", 2, 4),
+			renderableLinear("e", 1, 5),
+			renderableLinear("f", 0, 6),
 		]);
 		const registry = createDefaultEffectRegistry();
 		const desktopPlan = buildRenderPlan(
