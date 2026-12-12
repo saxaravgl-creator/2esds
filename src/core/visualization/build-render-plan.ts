@@ -199,6 +199,9 @@ export function buildRenderPlan(
 		for (const id of regResult.skippedLayerIds) {
 			skipped.push(`layer:${id}`);
 		}
+		for (const id of regResult.degradedLayerIds) {
+			degraded.push(`layer:${id}`);
+		}
 
 		// Filter by adapter-registered providers
 		const providerSet = new Set(capabilities.effectProviders);
