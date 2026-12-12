@@ -40,10 +40,7 @@ export interface EffectProvider {
 		context: EffectRenderContext,
 	): readonly EffectRenderContribution[];
 	/** Optional provider fallback; a descriptor-level fallback takes precedence. */
-	getFallback?(
-		params: unknown,
-		context: EffectRenderContext,
-	): EffectRenderContribution | null;
+	getFallback?(params: unknown, context: EffectRenderContext): EffectRenderContribution | null;
 }
 
 export interface RegistryValidationResult {
@@ -86,7 +83,10 @@ function isValidationIssue(value: unknown): value is ValidationIssue {
 /** Accept major-only descriptors ("1") as well as compatible SemVer strings. */
 function parseMajorVersion(value: unknown): number | null {
 	if (typeof value !== "string") return null;
-	const match = /^(0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
+	const match =
+		/^(0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(
+			value,
+		);
 	return match?.[1] === undefined ? null : Number(match[1]);
 }
 

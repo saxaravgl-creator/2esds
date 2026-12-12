@@ -1,4 +1,9 @@
-export type { EffectProvider, EffectRenderContext, EffectRenderContribution, RegistryValidationResult } from "./registry";
+export type {
+	EffectProvider,
+	EffectRenderContext,
+	EffectRenderContribution,
+	RegistryValidationResult,
+} from "./registry";
 export { EffectRegistry, coreEffectProvider, createDefaultEffectRegistry } from "./registry";
 
 export {

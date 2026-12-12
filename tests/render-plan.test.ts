@@ -47,13 +47,16 @@ function makeMeshProvider(capabilities: readonly string[] = ["multi-spot-mesh"])
 								code: "MESH_SPOTS_INVALID",
 								severity: "error" as const,
 								path: "params.spots",
-								message: "Mesh spots must be structured numeric positions and safe colours",
+								message:
+									"Mesh spots must be structured numeric positions and safe colours",
 							},
 						],
 			};
 		},
 		buildRenderPlan(params: unknown, context) {
-			const spots = (params as { spots: Array<{ x: number; y: number; color: string; radius: number }> }).spots;
+			const spots = (
+				params as { spots: Array<{ x: number; y: number; color: string; radius: number }> }
+			).spots;
 			return spots.map((spot, index) => ({
 				effectType: "radial",
 				params: {
@@ -217,10 +220,17 @@ describe("buildRenderPlan", () => {
 
 	it("uses a safe fallback when a registered provider is absent from adapter capabilities", () => {
 		const input = makeInput(aligned, validMesh);
-		const plan = buildRenderPlan(input, new EffectRegistry([coreEffectProvider, makeMeshProvider()]));
+		const plan = buildRenderPlan(
+			input,
+			new EffectRegistry([coreEffectProvider, makeMeshProvider()]),
+		);
 		expect(plan.degraded).toContain("layer:mesh-spots");
-		expect(plan.diagnostics.some((item) => item.code === "PLAN_PROVIDER_NOT_IN_CAPABILITIES")).toBe(true);
-		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(true);
+		expect(
+			plan.diagnostics.some((item) => item.code === "PLAN_PROVIDER_NOT_IN_CAPABILITIES"),
+		).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(
+			true,
+		);
 	});
 
 	it("expands a custom provider into CSS-safe core layers and emits them", () => {
@@ -268,8 +278,14 @@ describe("buildRenderPlan", () => {
 			new EffectRegistry([coreEffectProvider, makeMeshProvider()]),
 		);
 		expect(plan.degraded).toContain("layer:mesh-spots");
-		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_API_VERSION_UNSUPPORTED")).toBe(true);
-		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(true);
+		expect(
+			plan.diagnostics.some(
+				(item) => item.code === "EFFECT_PROVIDER_API_VERSION_UNSUPPORTED",
+			),
+		).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(
+			true,
+		);
 		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
 		expect(buildBackgroundCssVariables(plan)["--esds-bg-images"]).toContain("radial-gradient");
 	});
@@ -287,7 +303,9 @@ describe("buildRenderPlan", () => {
 			new EffectRegistry([coreEffectProvider, makeMeshProvider(["linear"])]),
 		);
 		expect(plan.degraded).toContain("layer:mesh-spots");
-		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_CAPABILITY_UNSUPPORTED")).toBe(true);
+		expect(
+			plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_CAPABILITY_UNSUPPORTED"),
+		).toBe(true);
 		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
 	});
 
@@ -319,7 +337,9 @@ describe("buildRenderPlan", () => {
 			new EffectRegistry([coreEffectProvider, unsafeProvider]),
 		);
 		expect(plan.degraded).toContain("layer:mesh-spots");
-		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_RENDER_PLAN_UNSAFE")).toBe(true);
+		expect(
+			plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_RENDER_PLAN_UNSAFE"),
+		).toBe(true);
 		expect(buildBackgroundCssVariables(plan)["--esds-bg-images"]).toContain("radial-gradient");
 		expect(serializeRenderPlan(plan).toLowerCase()).not.toContain("url(");
 	});

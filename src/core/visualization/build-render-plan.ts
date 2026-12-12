@@ -192,7 +192,10 @@ export function buildRenderPlan(
 	// --- Background layers (independent of palette) ---
 	let backgroundLayers: PlannedBackgroundLayer[] = [];
 	if (input.background) {
-		const regResult = registry.validateLayers(input.background.composition.layers, capabilities.effectProviders);
+		const regResult = registry.validateLayers(
+			input.background.composition.layers,
+			capabilities.effectProviders,
+		);
 		for (const i of regResult.issues) {
 			diagnostics.push(i);
 		}

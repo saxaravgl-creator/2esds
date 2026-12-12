@@ -124,9 +124,7 @@ function validateLayer(
 	if (
 		requiredCapabilities !== undefined &&
 		(!Array.isArray(requiredCapabilities) ||
-			requiredCapabilities.some(
-				(value) => typeof value !== "string" || value.trim() === "",
-			))
+			requiredCapabilities.some((value) => typeof value !== "string" || value.trim() === ""))
 	) {
 		issues.push(
 			issue(
