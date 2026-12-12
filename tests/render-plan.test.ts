@@ -215,6 +215,14 @@ describe("buildRenderPlan", () => {
 		expect(json).not.toContain("eval(");
 	});
 
+	it("uses a safe fallback when a registered provider is absent from adapter capabilities", () => {
+		const input = makeInput(aligned, validMesh);
+		const plan = buildRenderPlan(input, new EffectRegistry([coreEffectProvider, makeMeshProvider()]));
+		expect(plan.degraded).toContain("layer:mesh-spots");
+		expect(plan.diagnostics.some((item) => item.code === "PLAN_PROVIDER_NOT_IN_CAPABILITIES")).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(true);
+	});
+
 	it("expands a custom provider into CSS-safe core layers and emits them", () => {
 		const registry = new EffectRegistry([coreEffectProvider, makeMeshProvider()]);
 		const input = makeInput(aligned, validMesh);
