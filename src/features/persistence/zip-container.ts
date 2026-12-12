@@ -14,7 +14,8 @@ import {
 
 const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 const MAX_UNCOMPRESSED_BYTES = 150 * 1024 * 1024;
-const MAX_ENTRY_UNCOMPRESSED_BYTES = 16 * 1024 * 1024;
+// Bounds metadata entries only. Palette/Background/category records use the shared 150 MiB package budget.
+const MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES = 16 * 1024 * 1024;
 const MAX_NESTED_ARCHIVE_BYTES = 32 * 1024 * 1024;
 const MAX_ENTRIES = 10_000;
 const MAX_NESTING_DEPTH = 3;
@@ -326,9 +327,6 @@ export async function encodeLibraryZip(
 	for (const record of normalized.records) {
 		const path = recordPath(record.kind, record.id);
 		const data = encoder.encode(JSON.stringify(record));
-		if (data.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-			return fail("ZIP_ENTRY_SIZE", "A ZIP record exceeds the 16 MiB per-entry limit");
-		}
 		totalSize += data.length;
 		if (totalSize > MAX_UNCOMPRESSED_BYTES) {
 			return fail("PACKAGE_TOO_LARGE", "Package exceeds the total uncompressed size limit");
@@ -345,7 +343,7 @@ export async function encodeLibraryZip(
 		manifestEntries.push(entry);
 	}
 	const recentsBytes = encoder.encode(JSON.stringify(normalized.recents));
-	if (recentsBytes.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+	if (recentsBytes.length > MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES) {
 		return fail("ZIP_ENTRY_SIZE", "The recents payload exceeds the 16 MiB per-entry limit");
 	}
 	totalSize += recentsBytes.length;
@@ -367,7 +365,7 @@ export async function encodeLibraryZip(
 		},
 	};
 	const manifestBytes = encoder.encode(JSON.stringify(manifest));
-	if (manifestBytes.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+	if (manifestBytes.length > MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES) {
 		return fail("ZIP_ENTRY_SIZE", "The ZIP manifest exceeds the 16 MiB per-entry limit");
 	}
 	totalSize += manifestBytes.length;
@@ -387,9 +385,6 @@ export async function encodeLibraryZip(
 			return fail("ZIP_NESTED_PATH", "Nested ZIP path is unsafe or duplicated");
 		}
 		usedPaths.add(nested.path);
-		if (nested.bytes.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-			return fail("ZIP_ENTRY_SIZE", "A nested ZIP exceeds the 16 MiB per-entry limit");
-		}
 		nestedArchiveBytes += nested.bytes.length;
 		if (nestedArchiveBytes > MAX_NESTED_ARCHIVE_BYTES) {
 			return fail("ZIP_NESTED_BUDGET", "Nested ZIP payloads exceed the 32 MiB memory budget");
@@ -444,8 +439,12 @@ export async function encodeLibraryZip(
 		} else {
 			data = file.data;
 		}
-		if (data.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-			return fail("ZIP_ENTRY_SIZE", "A ZIP entry exceeds the 16 MiB per-entry limit");
+		if (
+			!("record" in file) &&
+			!file.name.toLowerCase().endsWith(".zip") &&
+			data.length > MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES
+		) {
+			return fail("ZIP_ENTRY_SIZE", "A ZIP metadata entry exceeds the 16 MiB metadata limit");
 		}
 		const name = encoder.encode(file.name);
 		const checksum = crc32(data);
@@ -559,12 +558,6 @@ export async function decodeLibraryZip(
 			if (isDirectory && uncompressedSize !== 0) {
 				return fail("ZIP_DIRECTORY_ENTRY", "ZIP directory entries must be empty");
 			}
-			if (uncompressedSize > MAX_ENTRY_UNCOMPRESSED_BYTES) {
-				return fail(
-					"ZIP_ENTRY_SIZE",
-					"A ZIP entry exceeds the 16 MiB per-entry memory limit",
-				);
-			}
 			if (!isDirectory && name.toLowerCase().endsWith(".zip")) {
 				const nestedBytes = (budget.nestedArchiveBytes ?? 0) + uncompressedSize;
 				if (nestedBytes > MAX_NESTED_ARCHIVE_BYTES) {
@@ -656,6 +649,9 @@ export async function decodeLibraryZip(
 		const diagnostics: ZipEntryDiagnostic[] = [];
 		const manifestEntry = entries.get(MANIFEST_PATH);
 		if (!manifestEntry) return fail("ZIP_MANIFEST", "manifest.json is missing");
+		if (manifestEntry.uncompressedSize > MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES) {
+			return fail("ZIP_ENTRY_SIZE", "The ZIP manifest exceeds the 16 MiB metadata limit");
+		}
 		const manifestBytes = await readEntry(manifestEntry);
 		const manifest = JSON.parse(decoder.decode(manifestBytes)) as Record<string, unknown>;
 
@@ -831,6 +827,9 @@ export async function decodeLibraryZip(
 		let recents: EsdsLibraryPackage["recents"] = [];
 		const recentsEntry =
 			typeof recentsInfo.path === "string" ? entries.get(recentsInfo.path) : undefined;
+		if (recentsEntry && recentsEntry.uncompressedSize > MAX_METADATA_ENTRY_UNCOMPRESSED_BYTES) {
+			return fail("ZIP_ENTRY_SIZE", "The recents payload exceeds the 16 MiB metadata limit");
+		}
 		const recentsBytes = recentsEntry ? await readEntry(recentsEntry) : undefined;
 		let recentsInvalid = false;
 		if (
