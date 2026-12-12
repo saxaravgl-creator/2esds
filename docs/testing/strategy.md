@@ -2,19 +2,20 @@
 
 ## Levels
 
-| Level | What is tested | Tooling | Evidence boundary |
-|---|---|---|---|
-| Unit | Pure domain rules, feature use cases, schemas, serializers and adapters with controlled inputs | Vitest | Proves the tested code paths, not Obsidian host behavior |
-| Integration | Library sessions, persistence, backup/restore, ZIP import/export, action-to-use-case and fault-recovery pipelines | Vitest + in-memory fixtures/fakes | Controlled integration evidence; not a real vault |
-| DOM / UI contract | Rendered component contracts, action wiring, navigation state, feedback and accessibility structure | Vitest harness and DOM-like fixtures | Synthetic UI evidence; not a real Obsidian interaction |
-| Host integration | Plugin load/unload, workspace, vault, real commands/events and UI in a disposable Obsidian profile/vault | Isolated Obsidian Desktop test harness | Must record exact installed SHA, app version, profile/vault and artifacts |
-| Manual device smoke | Android installation, touch behavior, safe-area and lifecycle on a physical device | Dedicated disposable test vault/device | Must be separately recorded; CI cannot establish this result |
+| Level               | What is tested                                                                                                    | Tooling                                | Evidence boundary                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
+| Unit                | Pure domain rules, feature use cases, schemas, serializers and adapters with controlled inputs                    | Vitest                                 | Proves the tested code paths, not Obsidian host behavior                  |
+| Integration         | Library sessions, persistence, backup/restore, ZIP import/export, action-to-use-case and fault-recovery pipelines | Vitest + in-memory fixtures/fakes      | Controlled integration evidence; not a real vault                         |
+| DOM / UI contract   | Rendered component contracts, action wiring, navigation state, feedback and accessibility structure               | Vitest harness and DOM-like fixtures   | Synthetic UI evidence; not a real Obsidian interaction                    |
+| Host integration    | Plugin load/unload, workspace, vault, real commands/events and UI in a disposable Obsidian profile/vault          | Isolated Obsidian Desktop test harness | Must record exact installed SHA, app version, profile/vault and artifacts |
+| Manual device smoke | Android installation, touch behavior, safe-area and lifecycle on a physical device                                | Dedicated disposable test vault/device | Must be separately recorded; CI cannot establish this result              |
 
 ## Current automated test inventory — 2026-12-12
 
 The isolated fork delivery candidate at `017b9a3d5759e1dc8dea6d80da7f9fafa33077c9` contains **99 Vitest test files**. Its exact-SHA CI run passed **1,109 tests**.
 
 Coverage is organized across:
+
 - Semantic IDs, combinations, public API and markup parsing.
 - Palette/Background schemas, validation, contrast and safe CSS emission.
 - Effect provider registry, API/capability compatibility, runtime budgets and fallback.
@@ -37,6 +38,7 @@ Vitest runs in a plain Node environment and includes `tests/**/*.test.ts`. Zero 
 ## Required host/device verification
 
 The following remain separate from automated CI and are **NOT VERIFIED** until a dedicated evidence record exists:
+
 1. Obsidian Desktop installation in a disposable profile/vault, plugin enable, no console errors and actual user interactions.
 2. Disable/unload cleanup, re-enable without duplicate listeners and persistence/reload behavior.
 3. Android installation and basic physical-device smoke testing, including touch targets and safe-area behavior.
