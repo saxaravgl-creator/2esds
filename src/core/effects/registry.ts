@@ -74,7 +74,7 @@ function issue(
 /** Accept major-only descriptors ("1") as well as compatible SemVer strings. */
 function parseMajorVersion(value: unknown): number | null {
 	if (typeof value !== "string") return null;
-	const match = /^(0|[1-9]\\d*)(?:\\.(?:0|[1-9]\\d*)){0,2}(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value);
+	const match = /^(0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
 	return match?.[1] === undefined ? null : Number(match[1]);
 }
 
