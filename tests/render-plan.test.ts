@@ -281,6 +281,39 @@ describe("buildRenderPlan", () => {
 		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_CAPABILITY_UNSUPPORTED")).toBe(true);
 		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
 	});
+
+	it("rejects unsafe provider contributions and emits the declared safe fallback", () => {
+		const unsafeProvider: EffectProvider = {
+			...makeMeshProvider(),
+			buildRenderPlan() {
+				return [
+					{
+						effectType: "radial",
+						params: {
+							shape: "ellipse",
+							position: { x: 0.5, y: 0.5 },
+							stops: [{ color: "url(https://attacker.invalid/x)", position: 0 }],
+						},
+					},
+				];
+			},
+		};
+		const input = makeInput(aligned, validMesh);
+		const plan = buildRenderPlan(
+			{
+				...input,
+				capabilities: {
+					...DEFAULT_CAPABILITIES,
+					effectProviders: ["esds.core", "esds.mesh"],
+				},
+			},
+			new EffectRegistry([coreEffectProvider, unsafeProvider]),
+		);
+		expect(plan.degraded).toContain("layer:mesh-spots");
+		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_RENDER_PLAN_UNSAFE")).toBe(true);
+		expect(buildBackgroundCssVariables(plan)["--esds-bg-images"]).toContain("radial-gradient");
+		expect(serializeRenderPlan(plan).toLowerCase()).not.toContain("url(");
+	});
 });
 
 describe("isCombinationAutoStyleAllowed (D3)", () => {
