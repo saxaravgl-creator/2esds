@@ -112,6 +112,21 @@ describe("P1-E: deterministic progressive simplification (ADR-009 §3)", () => {
 		expect(result.dropped).toEqual(["low-later"]);
 	});
 
+	it("drops a single layer when its cost alone exceeds the budget", () => {
+		const result = applyEffectBudget(
+			[
+				{
+					...layer({ id: "over-budget", effectType: "noise", priority: 10, order: 1 }),
+					stopCount: 14,
+					blendMode: "overlay",
+				},
+			],
+			{ maxLayers: 8, minPriority: 0, maxCostUnits: 5 },
+		);
+		expect(result.kept).toEqual([]);
+		expect(result.dropped).toEqual(["over-budget"]);
+	});
+
 	it("collapse to fallback keeps the background renderable", () => {
 		const registry = createDefaultEffectRegistry();
 		const plan = buildRenderPlan(
