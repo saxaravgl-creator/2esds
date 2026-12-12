@@ -71,6 +71,18 @@ function issue(
 	return { code, severity, path, message, ...(safeAction ? { safeAction } : {}) };
 }
 
+function isValidationIssue(value: unknown): value is ValidationIssue {
+	if (!isPlainObject(value)) return false;
+	const severity = value["severity"];
+	return (
+		typeof value["code"] === "string" &&
+		(severity === "error" || severity === "warning") &&
+		typeof value["path"] === "string" &&
+		typeof value["message"] === "string" &&
+		(value["safeAction"] === undefined || typeof value["safeAction"] === "string")
+	);
+}
+
 /** Accept major-only descriptors ("1") as well as compatible SemVer strings. */
 function parseMajorVersion(value: unknown): number | null {
 	if (typeof value !== "string") return null;
@@ -329,7 +341,8 @@ export class EffectRegistry {
 			}
 			if (!validation || validation.ok !== true) {
 				if (validation && Array.isArray(validation.issues)) {
-					for (const item of validation.issues) {
+					for (const item of validation.issues as unknown[]) {
+						if (!isValidationIssue(item)) continue;
 						issues.push({
 							...item,
 							path: `layer:${layer.id}.${item.path}`,
