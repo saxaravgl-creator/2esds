@@ -18,19 +18,19 @@ const FORBIDDEN_GLOBALS = new Set([
 	"Buffer",
 ]);
 
-function getCoreFiles(repositoryRoot: string): string[] {
+function getCoreFiles(root: string): string[] {
 	const output = execFileSync("git", ["ls-files", "src/core"], {
 		encoding: "utf8",
-		cwd: repositoryRoot,
+		cwd: root,
 	});
 	return output
 		.split("\n")
 		.filter((file) => file.endsWith(".ts") || file.endsWith(".tsx"));
 }
 
-function inspectCoreFile(file: string, repositoryRoot: string): string[] {
-	const absoluteFile = path.resolve(repositoryRoot, file);
-	const coreRoot = path.resolve(repositoryRoot, "src/core");
+function inspectCoreFile(file: string, root: string): string[] {
+	const absoluteFile = path.resolve(root, file);
+	const coreRoot = path.resolve(root, "src/core");
 	const source = readFileSync(absoluteFile, "utf8");
 	const sourceFile = ts.createSourceFile(
 		file,
@@ -40,18 +40,15 @@ function inspectCoreFile(file: string, repositoryRoot: string): string[] {
 	);
 	const violations: string[] = [];
 
-	const lineOf = (node: ts.Node) =>
-		sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line +
-		1;
+	const report = (message: string) => {
+		violations.push(`${file}: ${message}`);
+	};
 
-	const checkModule = (moduleSpecifier: ts.Expression, node: ts.Node) => {
-		if (!ts.isStringLiteral(moduleSpecifier)) return;
-		const moduleName = moduleSpecifier.text;
-		const line = lineOf(node);
+	const inspectModule = (specifier: ts.Expression) => {
+		if (!ts.isStringLiteral(specifier)) return;
+		const moduleName = specifier.text;
 		if (!moduleName.startsWith(".")) {
-			violations.push(
-				`${file}:${line}: external import "${moduleName}"`,
-			);
+			report("external import");
 			return;
 		}
 		const resolved = path.resolve(path.dirname(absoluteFile), moduleName);
@@ -61,40 +58,30 @@ function inspectCoreFile(file: string, repositoryRoot: string): string[] {
 			relative.startsWith(`..${path.sep}`) ||
 			path.isAbsolute(relative)
 		) {
-			violations.push(
-				`${file}:${line}: import escapes src/core: "${moduleName}"`,
-			);
+			report("import escapes src/core");
 		}
 	};
 
 	const visit = (node: ts.Node) => {
 		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-			if (node.moduleSpecifier) checkModule(node.moduleSpecifier, node);
+			if (node.moduleSpecifier) inspectModule(node.moduleSpecifier);
 		}
 		if (ts.isImportEqualsDeclaration(node)) {
-			violations.push(
-				`${file}:${lineOf(node)}: import-equals is not allowed in core`,
-			);
+			report("import-equals is not allowed");
 		}
 		if (ts.isCallExpression(node)) {
 			if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-				violations.push(
-					`${file}:${lineOf(node)}: dynamic import is not allowed in core`,
-				);
+				report("dynamic import is not allowed");
 			}
 			if (
 				ts.isIdentifier(node.expression) &&
 				node.expression.text === "require"
 			) {
-				violations.push(
-					`${file}:${lineOf(node)}: require() is not allowed in core`,
-				);
+				report("require() is not allowed");
 			}
 		}
 		if (ts.isIdentifier(node) && FORBIDDEN_GLOBALS.has(node.text)) {
-			violations.push(
-				`${file}:${lineOf(node)}: host/global API "${node.text}"`,
-			);
+			report(`forbidden global: ${node.text}`);
 		}
 		ts.forEachChild(node, visit);
 	};
@@ -104,17 +91,14 @@ function inspectCoreFile(file: string, repositoryRoot: string): string[] {
 }
 
 describe("core architecture boundary", () => {
-	it(
-		"keeps all core modules pure and independent of host, UI, storage and Node APIs",
-		() => {
-			const repositoryRoot = process.cwd();
-			const coreFiles = getCoreFiles(repositoryRoot);
-			const violations = coreFiles.flatMap((file) =>
-				inspectCoreFile(file, repositoryRoot),
-			);
+	it("keeps all core modules pure and independent of host, UI, storage and Node APIs", () => {
+		const repositoryRoot = process.cwd();
+		const coreFiles = getCoreFiles(repositoryRoot);
+		const violations = coreFiles.flatMap((file) =>
+			inspectCoreFile(file, repositoryRoot),
+		);
 
-			expect(coreFiles.length).toBeGreaterThan(0);
-			expect(violations).toEqual([]);
-		},
-	);
+		expect(coreFiles.length).toBeGreaterThan(0);
+		expect(violations).toEqual([]);
+	});
 });
