@@ -105,7 +105,7 @@ export const coreEffectProvider: EffectProvider = {
 				effectType: context.layer.effectType,
 				params: context.layer.params,
 				opacity: context.layer.opacity,
-				blendMode: context.layer.blendMode,
+				blendMode: context.layer.blendMode ?? "normal",
 				order: context.layer.order,
 				priority: context.layer.priority,
 			},
