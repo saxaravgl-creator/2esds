@@ -19,13 +19,8 @@ const FORBIDDEN_GLOBALS = new Set([
 ]);
 
 function getCoreFiles(root: string): string[] {
-	const output = execFileSync("git", ["ls-files", "src/core"], {
-		encoding: "utf8",
-		cwd: root,
-	});
-	return output
-		.split("\n")
-		.filter((file) => file.endsWith(".ts") || file.endsWith(".tsx"));
+	const output = execFileSync("git", ["ls-files", "src/core"], { encoding: "utf8", cwd: root });
+	return output.split("\n").filter((file) => file.endsWith(".ts") || file.endsWith(".tsx"));
 }
 
 function inspectCoreFile(file: string, root: string): string[] {
@@ -68,10 +63,7 @@ function inspectCoreFile(file: string, root: string): string[] {
 			if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
 				report("dynamic import is not allowed");
 			}
-			if (
-				ts.isIdentifier(node.expression) &&
-				node.expression.text === "require"
-			) {
+			if (ts.isIdentifier(node.expression) && node.expression.text === "require") {
 				report("require() is not allowed");
 			}
 		}
