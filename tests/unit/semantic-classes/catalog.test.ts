@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { approvedSemanticCatalogV1_1 } from "../../fixtures/semantic-catalog-v1.1";
+
 import {
 	isSemanticClassId,
 	semanticClassDefinitions,
@@ -127,6 +129,25 @@ describe("semantic class catalog contract", () => {
 		];
 		for (const definition of semanticClassDefinitions) {
 			expect(Object.keys(definition).sort()).toEqual(allowedKeys);
+		}
+	});
+
+	it("matches the approved v1.1 label and application guidance for all 30 IDs", () => {
+		expect(semanticClassDefinitions).toHaveLength(approvedSemanticCatalogV1_1.length);
+
+		const definitionsById = new Map(
+			semanticClassDefinitions.map((definition) => [definition.id, definition] as const),
+		);
+		expect([...definitionsById.keys()].sort()).toEqual(
+			approvedSemanticCatalogV1_1.map(({ id }) => id).sort(),
+		);
+		for (const approved of approvedSemanticCatalogV1_1) {
+			expect(definitionsById.get(approved.id)).toMatchObject({
+				id: approved.id,
+				label: approved.label,
+				whenToUse: approved.whenToUse,
+				whenNotToUse: approved.whenNotToUse,
+			});
 		}
 	});
 
