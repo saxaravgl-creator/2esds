@@ -261,6 +261,7 @@ describe("buildRenderPlan", () => {
 		);
 		expect(plan.degraded).toContain("layer:mesh-spots");
 		expect(plan.diagnostics.some((item) => item.code === "EFFECT_PROVIDER_API_VERSION_UNSUPPORTED")).toBe(true);
+		expect(plan.backgroundLayers.some((layer) => layer.id === "mesh-spots:fallback")).toBe(true);
 		expect(plan.backgroundLayers.some((layer) => layer.effectType === "radial")).toBe(true);
 		expect(buildBackgroundCssVariables(plan)["--esds-bg-images"]).toContain("radial-gradient");
 	});
