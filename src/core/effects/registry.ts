@@ -96,7 +96,22 @@ export class EffectRegistry {
 				skipped.push(layer.id);
 				continue;
 			}
-			const paramResult = provider.validate(layer.params);
+			let paramResult: ReturnType<EffectProvider["validate"]>;
+			try {
+				paramResult = provider.validate(layer.params);
+			} catch {
+				// A broken provider must not abort validation of unrelated layers.
+				// Keep the diagnostic local to this layer and continue with the registry pass.
+				issues.push({
+					code: "EFFECT_PROVIDER_VALIDATION_FAILED",
+					severity: "error",
+					path: `layer:${layer.id}`,
+					message: "Provider validation failed unexpectedly; layer skipped",
+					safeAction: "skip-layer",
+				});
+				skipped.push(layer.id);
+				continue;
+			}
 			if (!paramResult.ok) {
 				for (const i of paramResult.issues) {
 					issues.push({
