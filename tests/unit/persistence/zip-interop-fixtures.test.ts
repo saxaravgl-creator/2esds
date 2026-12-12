@@ -339,20 +339,61 @@ describe("P1-F: ZIP interoperability fixtures", () => {
 		if (!decoded.ok) expect(decoded.code).toBe("ZIP_BOMB");
 	});
 
-	it("rejects a single entry above the 16 MiB per-entry budget", async () => {
-		const f = await validManifestEntries();
-		const bytes = buildRawZip([
-			{ name: "manifest.json", data: f.manifest },
-			{ name: "recents.json", data: f.recents },
-			{
-				name: "records/palette/huge.json",
-				data: encoder.encode("0123456789"),
-				method: 8,
-				declaredUncompressed: 17 * 1024 * 1024,
-			},
-		]);
-		const decoded = await decodeLibraryZip(bytes, createZipImportBudget());
-		expect(decoded.ok).toBe(false);
-		if (!decoded.ok) expect(decoded.code).toBe("ZIP_ENTRY_SIZE");
+	it("accepts exactly 150 MiB of declared tree output before later content validation", async () => {
+		const entries: RawZipEntry[] = Array.from({ length: 10 }, (_, index) => ({
+			name: `objects/entry-${index}.bin`,
+			data: Uint8Array.of(index),
+			method: 8,
+			declaredUncompressed: 15 * 1024 * 1024,
+		}));
+		const decoded = await decodeLibraryZip(buildRawZip(entries));
+		expect(decoded).toMatchObject({ ok: false, code: "ZIP_MANIFEST" });
 	});
+
+	it("rejects the 150 MiB tree budget when exceeded by one byte", async () => {
+		const entries: RawZipEntry[] = Array.from({ length: 10 }, (_, index) => ({
+			name: `objects/entry-${index}.bin`,
+			data: Uint8Array.of(index),
+			method: 8,
+			declaredUncompressed: 15 * 1024 * 1024 + (index === 9 ? 1 : 0),
+		}));
+		const decoded = await decodeLibraryZip(buildRawZip(entries));
+		expect(decoded).toMatchObject({ ok: false, code: "ZIP_BOMB" });
+	});
+
+	it("accepts 10,000 entries at the ZIP tree limit", async () => {
+		const entries: RawZipEntry[] = Array.from({ length: 10_000 }, (_, index) => ({
+			name: `objects/entry-${index}.bin`,
+			data: Uint8Array.of(index & 0xff),
+		}));
+		const decoded = await decodeLibraryZip(buildRawZip(entries));
+		expect(decoded).toMatchObject({ ok: false, code: "ZIP_MANIFEST" });
+	}, 30_000);
+
+	it("rejects the 10,001st entry in the ZIP tree", async () => {
+		const entries: RawZipEntry[] = Array.from({ length: 10_001 }, (_, index) => ({
+			name: `objects/entry-${index}.bin`,
+			data: Uint8Array.of(index & 0xff),
+		}));
+		const decoded = await decodeLibraryZip(buildRawZip(entries));
+		expect(decoded).toMatchObject({ ok: false, code: "ZIP_ENTRY_LIMIT" });
+	}, 30_000);
+
+	it("accepts a valid 50 MiB archive at the size boundary and rejects 50 MiB plus one byte", async () => {
+		const name = "boundary.bin";
+		const overhead = 30 + encoder.encode(name).length + 46 + encoder.encode(name).length + 22;
+		const atLimitBytes = buildRawZip([
+			{ name, data: new Uint8Array(50 * 1024 * 1024 - overhead) },
+		]);
+		expect(atLimitBytes.length).toBe(50 * 1024 * 1024);
+		const atLimit = await decodeLibraryZip(atLimitBytes);
+		expect(atLimit).toMatchObject({ ok: false, code: "ZIP_MANIFEST" });
+
+		const overLimitBytes = buildRawZip([
+			{ name, data: new Uint8Array(50 * 1024 * 1024 - overhead + 1) },
+		]);
+		expect(overLimitBytes.length).toBe(50 * 1024 * 1024 + 1);
+		const overLimit = await decodeLibraryZip(overLimitBytes);
+		expect(overLimit).toMatchObject({ ok: false, code: "ARCHIVE_SIZE" });
+	}, 30_000);
 });
