@@ -192,12 +192,18 @@ export function buildRenderPlan(
 	// --- Background layers (independent of palette) ---
 	let backgroundLayers: PlannedBackgroundLayer[] = [];
 	if (input.background) {
-		const regResult = registry.validateLayers(input.background.composition.layers);
+		const regResult = registry.validateLayers(
+			input.background.composition.layers,
+			capabilities.effectProviders,
+		);
 		for (const i of regResult.issues) {
 			diagnostics.push(i);
 		}
 		for (const id of regResult.skippedLayerIds) {
 			skipped.push(`layer:${id}`);
+		}
+		for (const id of regResult.degradedLayerIds) {
+			degraded.push(`layer:${id}`);
 		}
 
 		// Filter by adapter-registered providers

@@ -105,6 +105,37 @@ function validateLayer(
 			),
 		);
 	}
+	const providerApiVersion = layer["providerApiVersion"];
+	if (
+		providerApiVersion !== undefined &&
+		(typeof providerApiVersion !== "string" || providerApiVersion.trim() === "")
+	) {
+		issues.push(
+			issue(
+				"BG_LAYER_PROVIDER_API_VERSION",
+				"error",
+				`${path}.providerApiVersion`,
+				"providerApiVersion must be a non-empty version string when declared",
+				"reject",
+			),
+		);
+	}
+	const requiredCapabilities = layer["requiredCapabilities"];
+	if (
+		requiredCapabilities !== undefined &&
+		(!Array.isArray(requiredCapabilities) ||
+			requiredCapabilities.some((value) => typeof value !== "string" || value.trim() === ""))
+	) {
+		issues.push(
+			issue(
+				"BG_LAYER_REQUIRED_CAPABILITIES",
+				"error",
+				`${path}.requiredCapabilities`,
+				"requiredCapabilities must be an array of non-empty strings",
+				"reject",
+			),
+		);
+	}
 	if (!isPlainObject(params)) {
 		issues.push(
 			issue(
@@ -172,6 +203,12 @@ function validateLayer(
 	const layerExtras: Record<string, unknown> = {};
 	if (typeof layer["blendMode"] === "string") {
 		layerExtras["blendMode"] = layer["blendMode"];
+	}
+	if (typeof providerApiVersion === "string") {
+		layerExtras["providerApiVersion"] = providerApiVersion;
+	}
+	if (Array.isArray(requiredCapabilities)) {
+		layerExtras["requiredCapabilities"] = requiredCapabilities as string[];
 	}
 	if (layer["fallback"] !== undefined) {
 		layerExtras["fallback"] = layer["fallback"];

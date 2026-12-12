@@ -25,6 +25,9 @@ describe("EffectRegistry provider fault isolation", () => {
 			validate() {
 				throw new Error("deliberate provider failure");
 			},
+			buildRenderPlan() {
+				return [];
+			},
 		};
 		const registry = new EffectRegistry([coreEffectProvider, brokenProvider]);
 
