@@ -68,6 +68,8 @@ export function estimateLayerCost(layer: BudgetableLayer): number {
 /**
  * Apply a budget to planned layers.
  * Deterministic: higher priority kept first; then progressive drop by cost.
+ * If the final remaining layer still exceeds maxCostUnits, it is dropped too;
+ * the background engine retains the independent solid fallback.
  */
 export function applyEffectBudget<T extends BudgetableLayer>(
 	layers: readonly T[],
