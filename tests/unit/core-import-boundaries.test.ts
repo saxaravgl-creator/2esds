@@ -32,12 +32,7 @@ function inspectCoreFile(file: string, root: string): string[] {
 	const absoluteFile = path.resolve(root, file);
 	const coreRoot = path.resolve(root, "src/core");
 	const source = readFileSync(absoluteFile, "utf8");
-	const sourceFile = ts.createSourceFile(
-		file,
-		source,
-		ts.ScriptTarget.Latest,
-		true,
-	);
+	const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
 	const violations: string[] = [];
 
 	const report = (message: string) => {
@@ -94,9 +89,7 @@ describe("core architecture boundary", () => {
 	it("keeps all core modules pure and independent of host, UI, storage and Node APIs", () => {
 		const repositoryRoot = process.cwd();
 		const coreFiles = getCoreFiles(repositoryRoot);
-		const violations = coreFiles.flatMap((file) =>
-			inspectCoreFile(file, repositoryRoot),
-		);
+		const violations = coreFiles.flatMap((file) => inspectCoreFile(file, repositoryRoot));
 
 		expect(coreFiles.length).toBeGreaterThan(0);
 		expect(violations).toEqual([]);
