@@ -24,6 +24,7 @@
 			{
 				"id": "mesh-spots",
 				"providerId": "esds.mesh",
+				"providerApiVersion": "1",
 				"effectType": "multi-spot-mesh",
 				"params": {
 					"spots": [
