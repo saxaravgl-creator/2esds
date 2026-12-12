@@ -220,7 +220,10 @@ export class EffectRegistry {
 		return this.providers.get(providerId);
 	}
 
-	validateLayers(layers: readonly LayerDescriptor[]): RegistryValidationResult {
+	validateLayers(
+		layers: readonly LayerDescriptor[],
+		allowedProviderIds?: readonly string[],
+	): RegistryValidationResult {
 		const issues: ValidationIssue[] = [];
 		const accepted: LayerDescriptor[] = [];
 		const skipped: string[] = [];
@@ -257,6 +260,15 @@ export class EffectRegistry {
 
 		for (const layer of layers) {
 			const provider = this.providers.get(layer.providerId);
+			if (allowedProviderIds && !allowedProviderIds.includes(layer.providerId)) {
+				applyFallback(
+					layer,
+					provider,
+					"PLAN_PROVIDER_NOT_IN_CAPABILITIES",
+					`Provider "${layer.providerId}" is not enabled by adapter capabilities`,
+				);
+				continue;
+			}
 			if (!provider) {
 				applyFallback(
 					layer,
