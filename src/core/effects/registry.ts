@@ -1,29 +1,83 @@
 /**
- * Effect Registry — core contract (Stage 3 Extension ADR-008).
- * Pure. Host registers providers; unknown providerId is rejected unless layer has fallback.
+ * Effect Registry — Stage 3 Extension provider contract.
+ * Providers are trusted, registered TypeScript code. Imported JSON is data only:
+ * it may describe effects, but it never supplies CSS, scripts or executable code.
  */
 
-import type { ValidationIssue } from "../palette/types";
+import { layerToBackgroundImage } from "../background/engine";
 import type { LayerDescriptor } from "../background/types";
+import type { ValidationIssue } from "../palette/types";
+import { isUnsafeLayerDescriptor } from "./runtime";
+
+const CORE_PROVIDER_ID = "esds.core";
+const SUPPORTED_PROVIDER_API_MAJOR = 1;
+
+export interface EffectRenderContext {
+	readonly layer: LayerDescriptor;
+	/** Safe primitives supported by the host CSS serializer. */
+	readonly availableCorePrimitives: readonly string[];
+}
+
+export interface EffectRenderContribution {
+	/** A structured, allow-listed primitive; never raw CSS. */
+	readonly effectType: string;
+	readonly params: Readonly<Record<string, unknown>>;
+	readonly opacity?: number;
+	readonly blendMode?: string;
+	readonly order?: number;
+	readonly priority?: number;
+}
 
 export interface EffectProvider {
 	readonly providerId: string;
 	readonly apiVersion: string;
+	/** Supported effect IDs and/or required capability identifiers. */
 	readonly capabilities: readonly string[];
 	validate(params: unknown): { ok: boolean; issues: readonly ValidationIssue[] };
+	/** Returns structured safe render contributions, never CSS strings or DOM. */
+	buildRenderPlan(
+		params: unknown,
+		context: EffectRenderContext,
+	): readonly EffectRenderContribution[];
+	/** Optional provider fallback; a descriptor-level fallback takes precedence. */
+	getFallback?(
+		params: unknown,
+		context: EffectRenderContext,
+	): EffectRenderContribution | null;
 }
 
 export interface RegistryValidationResult {
 	readonly ok: boolean;
 	readonly issues: readonly ValidationIssue[];
-	/** Layers that can be used (unknown providers without fallback are dropped). */
+	/** Expanded, validated core primitives ready for the single CSS serializer. */
 	readonly acceptedLayers: readonly LayerDescriptor[];
+	/** Original source layer IDs skipped (including layers represented by fallback). */
 	readonly skippedLayerIds: readonly string[];
+	/** Original source layer IDs whose fallback was used. */
+	readonly degradedLayerIds: readonly string[];
 }
 
-const CORE_PROVIDER_ID = "esds.core";
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-/** Built-in core provider (linear/radial/conic/solid and repeating variants). */
+function issue(
+	code: string,
+	severity: ValidationIssue["severity"],
+	path: string,
+	message: string,
+	safeAction?: string,
+): ValidationIssue {
+	return { code, severity, path, message, ...(safeAction ? { safeAction } : {}) };
+}
+
+/** Accept major-only descriptors ("1") as well as compatible SemVer strings. */
+function parseMajorVersion(value: unknown): number | null {
+	if (typeof value !== "string") return null;
+	const match = /^(0|[1-9]\\d*)(?:\\.(?:0|[1-9]\\d*)){0,2}(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value);
+	return match?.[1] === undefined ? null : Number(match[1]);
+}
+
 export const coreEffectProvider: EffectProvider = {
 	providerId: CORE_PROVIDER_ID,
 	apiVersion: "1.0.0",
@@ -38,29 +92,115 @@ export const coreEffectProvider: EffectProvider = {
 	],
 	validate(params: unknown) {
 		const issues: ValidationIssue[] = [];
-		if (typeof params !== "object" || params === null) {
-			issues.push({
-				code: "EFFECT_PARAMS",
-				severity: "error",
-				path: "params",
-				message: "params must be an object",
-				safeAction: "reject",
-			});
+		if (!isPlainObject(params)) {
+			issues.push(
+				issue("EFFECT_PARAMS", "error", "params", "params must be an object", "reject"),
+			);
 		}
 		return { ok: issues.length === 0, issues };
 	},
+	buildRenderPlan(_params: unknown, context: EffectRenderContext) {
+		return [
+			{
+				effectType: context.layer.effectType,
+				params: context.layer.params,
+				opacity: context.layer.opacity,
+				blendMode: context.layer.blendMode,
+				order: context.layer.order,
+				priority: context.layer.priority,
+			},
+		];
+	},
+	getFallback() {
+		return null;
+	},
 };
+
+function makeCoreLayer(
+	source: LayerDescriptor,
+	contribution: unknown,
+	index: number,
+	count: number,
+): LayerDescriptor | null {
+	if (!isPlainObject(contribution)) return null;
+	const effectType = contribution["effectType"];
+	const params = contribution["params"];
+	if (
+		typeof effectType !== "string" ||
+		!coreEffectProvider.capabilities.includes(effectType) ||
+		!isPlainObject(params)
+	) {
+		return null;
+	}
+	const opacity = contribution["opacity"] ?? source.opacity;
+	const blendMode = contribution["blendMode"] ?? source.blendMode ?? "normal";
+	const order = contribution["order"] ?? source.order + index / Math.max(1, count);
+	const priority = contribution["priority"] ?? source.priority;
+	if (
+		typeof opacity !== "number" ||
+		!Number.isFinite(opacity) ||
+		opacity < 0 ||
+		opacity > 1 ||
+		typeof blendMode !== "string" ||
+		typeof order !== "number" ||
+		!Number.isFinite(order) ||
+		typeof priority !== "number" ||
+		!Number.isFinite(priority)
+	) {
+		return null;
+	}
+	const layer: LayerDescriptor = {
+		id: count === 1 ? source.id : `${source.id}:${index + 1}`,
+		providerId: CORE_PROVIDER_ID,
+		effectType,
+		params,
+		opacity,
+		blendMode,
+		order,
+		priority,
+	};
+	if (isUnsafeLayerDescriptor(layer)) return null;
+	const validated = coreEffectProvider.validate(layer.params);
+	if (!validated.ok) return null;
+	// The exact CSS serializer is the final allow-list. A layer is accepted only
+	// when this same serializer can already emit it without raw CSS or guessing.
+	const css = layerToBackgroundImage({
+		...layer,
+		blendMode: layer.blendMode ?? "normal",
+		status: "applied",
+	});
+	return css ? layer : null;
+}
+
+function sourceFallback(
+	layer: LayerDescriptor,
+	provider: EffectProvider | undefined,
+): EffectRenderContribution | Readonly<Record<string, unknown>> | null {
+	if (layer.fallback !== undefined) {
+		return isPlainObject(layer.fallback) ? layer.fallback : null;
+	}
+	if (!provider?.getFallback) return null;
+	try {
+		return provider.getFallback(layer.params, {
+			layer,
+			availableCorePrimitives: coreEffectProvider.capabilities,
+		});
+	} catch {
+		return null;
+	}
+}
 
 export class EffectRegistry {
 	private readonly providers = new Map<string, EffectProvider>();
 
 	constructor(initial: readonly EffectProvider[] = [coreEffectProvider]) {
-		for (const p of initial) {
-			this.register(p);
-		}
+		for (const provider of initial) this.register(provider);
 	}
 
 	register(provider: EffectProvider): void {
+		if (!provider || typeof provider.providerId !== "string" || !provider.providerId.trim()) {
+			throw new Error("Effect provider must declare a non-empty providerId");
+		}
 		this.providers.set(provider.providerId, provider);
 	}
 
@@ -72,65 +212,169 @@ export class EffectRegistry {
 		return this.providers.get(providerId);
 	}
 
-	/**
-	 * Validate a list of layers against registered providers.
-	 * Unknown provider without layer.fallback → error and layer skipped.
-	 * Unknown provider with fallback → warning, layer skipped (caller may use fallback).
-	 */
 	validateLayers(layers: readonly LayerDescriptor[]): RegistryValidationResult {
 		const issues: ValidationIssue[] = [];
 		const accepted: LayerDescriptor[] = [];
 		const skipped: string[] = [];
+		const degraded: string[] = [];
+
+		const applyFallback = (
+			layer: LayerDescriptor,
+			provider: EffectProvider | undefined,
+			code: string,
+			message: string,
+		) => {
+			const fallback = sourceFallback(layer, provider);
+			const normalized = fallback ? makeCoreLayer(layer, fallback, 0, 1) : null;
+			skipped.push(layer.id);
+			if (normalized) {
+				accepted.push(normalized);
+				degraded.push(layer.id);
+				issues.push(
+					issue(code, "warning", `layer:${layer.id}`, message, "use-layer-fallback"),
+				);
+			} else {
+				issues.push(
+					issue(
+						code,
+						"error",
+						`layer:${layer.id}`,
+						`${message}; no valid core fallback could be emitted`,
+						"skip-layer",
+					),
+				);
+			}
+		};
 
 		for (const layer of layers) {
 			const provider = this.providers.get(layer.providerId);
 			if (!provider) {
-				const hasFallback = layer.fallback !== undefined;
-				issues.push({
-					code: "EFFECT_UNKNOWN_PROVIDER",
-					severity: hasFallback ? "warning" : "error",
-					path: `layer:${layer.id}`,
-					message: `Unknown providerId "${layer.providerId}"`,
-					safeAction: hasFallback ? "use-layer-fallback" : "skip-layer",
-				});
-				skipped.push(layer.id);
+				applyFallback(
+					layer,
+					undefined,
+					"EFFECT_UNKNOWN_PROVIDER",
+					`Unknown providerId "${layer.providerId}"`,
+				);
 				continue;
 			}
-			let paramResult: ReturnType<EffectProvider["validate"]>;
+
+			const providerMajor = parseMajorVersion(provider.apiVersion);
+			const descriptorMajor =
+				layer.providerApiVersion === undefined
+					? providerMajor
+					: parseMajorVersion(layer.providerApiVersion);
+			if (
+				providerMajor === null ||
+				providerMajor !== SUPPORTED_PROVIDER_API_MAJOR ||
+				descriptorMajor === null ||
+				descriptorMajor !== providerMajor
+			) {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_API_VERSION_UNSUPPORTED",
+					`Provider API version "${provider.apiVersion}" is incompatible with the declared or supported major version`,
+				);
+				continue;
+			}
+
+			if (
+				!Array.isArray(provider.capabilities) ||
+				!provider.capabilities.includes(layer.effectType) ||
+				(layer.requiredCapabilities ?? []).some(
+					(capability) => !provider.capabilities.includes(capability),
+				)
+			) {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_CAPABILITY_UNSUPPORTED",
+					`Provider "${provider.providerId}" does not support effect "${layer.effectType}" or all required capabilities`,
+				);
+				continue;
+			}
+
+			let validation: ReturnType<EffectProvider["validate"]>;
 			try {
-				paramResult = provider.validate(layer.params);
+				validation = provider.validate(layer.params);
 			} catch {
-				// A broken provider must not abort validation of unrelated layers.
-				// Keep the diagnostic local to this layer and continue with the registry pass.
-				issues.push({
-					code: "EFFECT_PROVIDER_VALIDATION_FAILED",
-					severity: "error",
-					path: `layer:${layer.id}`,
-					message: "Provider validation failed unexpectedly; layer skipped",
-					safeAction: "skip-layer",
-				});
-				skipped.push(layer.id);
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_VALIDATION_FAILED",
+					"Provider validation failed unexpectedly",
+				);
 				continue;
 			}
-			if (!paramResult.ok) {
-				for (const i of paramResult.issues) {
-					issues.push({
-						...i,
-						path: `layer:${layer.id}.${i.path}`,
-					});
+			if (!validation || validation.ok !== true) {
+				if (validation && Array.isArray(validation.issues)) {
+					for (const item of validation.issues) {
+						issues.push({
+							...item,
+							path: `layer:${layer.id}.${item.path}`,
+						});
+					}
 				}
-				skipped.push(layer.id);
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_PARAMS_INVALID",
+					"Provider rejected the layer parameters",
+				);
 				continue;
 			}
-			accepted.push(layer);
+
+			let contributions: readonly EffectRenderContribution[];
+			try {
+				contributions = provider.buildRenderPlan(layer.params, {
+					layer,
+					availableCorePrimitives: coreEffectProvider.capabilities,
+				});
+			} catch {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_RENDER_PLAN_FAILED",
+					"Provider render-plan generation failed unexpectedly",
+				);
+				continue;
+			}
+			if (!Array.isArray(contributions) || contributions.length === 0) {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_RENDER_PLAN_EMPTY",
+					"Provider returned no renderable contributions",
+				);
+				continue;
+			}
+
+			const rendered = contributions.map((item, index) =>
+				makeCoreLayer(layer, item, index, contributions.length),
+			);
+			if (rendered.some((item) => item === null)) {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_RENDER_PLAN_UNSAFE",
+					"Provider render plan contains an unsupported or unsafe primitive",
+				);
+				continue;
+			}
+			accepted.push(...(rendered as LayerDescriptor[]));
 		}
 
-		const ok = !issues.some((i) => i.severity === "error");
-		return { ok, issues, acceptedLayers: accepted, skippedLayerIds: skipped };
+		return {
+			ok: !issues.some((item) => item.severity === "error"),
+			issues,
+			acceptedLayers: accepted,
+			skippedLayerIds: skipped,
+			degradedLayerIds: degraded,
+		};
 	}
 }
 
-/** Default registry with only esds.core. */
+/** Default registry with only the trusted core provider. */
 export function createDefaultEffectRegistry(): EffectRegistry {
 	return new EffectRegistry([coreEffectProvider]);
 }
