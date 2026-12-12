@@ -48,6 +48,17 @@ describe("semantic class ID set validation", () => {
 		expect(result.diagnostics[0]?.message).toContain("Перевод");
 	});
 
+	it("explains that undecided pairs in the approved matrix are not automatically permitted", () => {
+		const result = validateSemanticClassIdSet(["st-le", "st-co"]);
+		expect(result.ok).toBe(true);
+		expect(result.diagnostics).toHaveLength(1);
+		expect(result.diagnostics[0]?.code).toBe("st-undecided-combination");
+		expect(result.diagnostics[0]?.severity).toBe("warning");
+		expect(result.diagnostics[0]?.message).toContain("UNDECIDED");
+		expect(result.diagnostics[0]?.message).toContain("approved matrix");
+		expect(result.diagnostics[0]?.message).toContain("not permitted for automatic styling");
+	});
+
 	it("reports unknown identifiers as errors without dropping known ones", () => {
 		const result = validateSemanticClassIdSet(["st-le", "st-ghost", "st-fo"]);
 		expect(result.ok).toBe(false);

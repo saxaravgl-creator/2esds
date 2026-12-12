@@ -4,9 +4,10 @@ import type { SemanticClassId } from "./ids";
 export type SemanticClassGroupId = "A" | "B" | "C" | "D" | "E";
 
 /**
- * Semantic applicability of a class. The concrete markup format is an open
- * ADR-002 decision, so every definition starts as "undecided"; a class
- * must not silently gain support for a context it was not approved for.
+ * Semantic applicability of a class. ADR-004 (ACCEPTED, 2026-12-07) fixes
+ * the current production registry scope to "inline" for all 30 semantic IDs.
+ * The wider union preserves explicit types for future contract revisions;
+ * changing the accepted scope requires a separate decision and tests.
  */
 export type SemanticClassScope = "inline" | "block" | "both" | "undecided";
 

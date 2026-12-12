@@ -335,7 +335,7 @@ function scanRegion(
 		if (unknown.length > 0) {
 			diagnostics.push({
 				code: "st-markup-unknown-id",
-				severity: "error",
+				severity: "warning",
 				message: `Unknown semantic class ID in span attributes: ${unknown.join(", ")}.`,
 				start: offset + attrStart,
 				end: offset + attrEnd,

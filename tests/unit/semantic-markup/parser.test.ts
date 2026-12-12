@@ -76,6 +76,7 @@ describe("ADR-004 parser v1 — grammar", () => {
 		const result = parseSemanticMarkupLine("[a]{.st-zzz}");
 		expect(result.spans).toHaveLength(0);
 		expect(result.diagnostics.map((d) => d.code)).toEqual(["st-markup-unknown-id"]);
+		expect(result.diagnostics[0]?.severity).toBe("warning");
 	});
 
 	it("keeps non-class attributes literal with a malformed diagnostic", () => {
