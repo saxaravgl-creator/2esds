@@ -159,17 +159,22 @@ function makeCoreLayer(
 		order,
 		priority,
 	};
-	if (isUnsafeLayerDescriptor(layer)) return null;
-	const validated = coreEffectProvider.validate(layer.params);
-	if (!validated.ok) return null;
-	// The exact CSS serializer is the final allow-list. A layer is accepted only
-	// when this same serializer can already emit it without raw CSS or guessing.
-	const css = layerToBackgroundImage({
-		...layer,
-		blendMode: layer.blendMode ?? "normal",
-		status: "applied",
-	});
-	return css ? layer : null;
+	try {
+		if (isUnsafeLayerDescriptor(layer)) return null;
+		const validated = coreEffectProvider.validate(layer.params);
+		if (!validated.ok) return null;
+		// The exact CSS serializer is the final allow-list. A layer is accepted only
+		// when this same serializer can already emit it without raw CSS or guessing.
+		const css = layerToBackgroundImage({
+			...layer,
+			blendMode: layer.blendMode ?? "normal",
+			status: "applied",
+		});
+		return css ? layer : null;
+	} catch {
+		// Provider-produced cyclic or malformed values are rejected, not propagated.
+		return null;
+	}
 }
 
 function sourceFallback(
@@ -177,7 +182,10 @@ function sourceFallback(
 	provider: EffectProvider | undefined,
 ): EffectRenderContribution | Readonly<Record<string, unknown>> | null {
 	if (layer.fallback !== undefined) {
-		return isPlainObject(layer.fallback) ? layer.fallback : null;
+		if (!isPlainObject(layer.fallback)) return null;
+		const declaredProvider = layer.fallback["providerId"];
+		if (declaredProvider !== undefined && declaredProvider !== CORE_PROVIDER_ID) return null;
+		return layer.fallback;
 	}
 	if (!provider?.getFallback) return null;
 	try {
@@ -225,7 +233,8 @@ export class EffectRegistry {
 			message: string,
 		) => {
 			const fallback = sourceFallback(layer, provider);
-			const normalized = fallback ? makeCoreLayer(layer, fallback, 0, 1) : null;
+			const fallbackSource = { ...layer, id: `${layer.id}:fallback` };
+			const normalized = fallback ? makeCoreLayer(fallbackSource, fallback, 0, 1) : null;
 			skipped.push(layer.id);
 			if (normalized) {
 				accepted.push(normalized);
@@ -349,9 +358,20 @@ export class EffectRegistry {
 				continue;
 			}
 
-			const rendered = contributions.map((item, index) =>
-				makeCoreLayer(layer, item, index, contributions.length),
-			);
+			let rendered: Array<LayerDescriptor | null>;
+			try {
+				rendered = contributions.map((item, index) =>
+					makeCoreLayer(layer, item, index, contributions.length),
+				);
+			} catch {
+				applyFallback(
+					layer,
+					provider,
+					"EFFECT_PROVIDER_RENDER_PLAN_UNSAFE",
+					"Provider render plan contains a malformed or cyclic value",
+				);
+				continue;
+			}
 			if (rendered.some((item) => item === null)) {
 				applyFallback(
 					layer,
