@@ -26,6 +26,12 @@ describe("ADR-004 scope policy — full coverage of the canonical registry", () 
 		expect(missing).toEqual([]);
 	});
 
+	it("does not accept a bracketed span that crosses a line boundary", () => {
+		const source = "[first line\nsecond line]{.st-le}";
+		const result = parseSemanticMarkup(source);
+		expect(result.spans).toHaveLength(0);
+	});
+
 	it("no span is produced for IDs outside the canonical registry", () => {
 		const foreign = Array.from({ length: 40 }, (_, i) => `st-x${i}`).filter(
 			(id) => !(semanticClassIds as readonly string[]).includes(id),
