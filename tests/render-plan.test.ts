@@ -65,7 +65,7 @@ function makeMeshProvider(capabilities: readonly string[] = ["multi-spot-mesh"])
 					],
 				},
 				opacity: context.layer.opacity,
-				blendMode: context.layer.blendMode,
+				blendMode: context.layer.blendMode ?? "normal",
 				order: context.layer.order + index / (spots.length + 1),
 				priority: context.layer.priority,
 			}));
