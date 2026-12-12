@@ -88,8 +88,8 @@ function combinationDiagnostic(
 		code: "st-undecided-combination",
 		severity: "warning",
 		message:
-			"Combination of semantic classes has no approved status and is treated as not allowed " +
-			"until the combination matrix is approved.",
+			"Combination of semantic classes is UNDECIDED in the approved matrix and is not " +
+			"permitted for automatic styling.",
 		classIds,
 	};
 }
