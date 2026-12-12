@@ -12,6 +12,10 @@ export interface LayerDescriptor {
 	readonly id: string;
 	readonly providerId: string;
 	readonly effectType: CoreEffectType;
+	/** Optional major/minor provider API version declared by the source descriptor. */
+	readonly providerApiVersion?: string;
+	/** Capabilities required by this effect in addition to its effectType. */
+	readonly requiredCapabilities?: readonly string[];
 	readonly params: Readonly<Record<string, unknown>>;
 	readonly opacity: number;
 	readonly blendMode?: string;
