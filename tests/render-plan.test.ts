@@ -254,6 +254,7 @@ describe("buildRenderPlan", () => {
 		expect(css["--esds-bg-images"]).not.toContain("multi-spot-mesh");
 	});
 
+	// Keep schema-declared provider versions aligned with the runtime compatibility gate.
 	it("uses the layer fallback when the provider API major version is unsupported", () => {
 		const incompatible = {
 			...validMesh,
